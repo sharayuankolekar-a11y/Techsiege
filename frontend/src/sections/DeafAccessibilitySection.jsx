@@ -1,12 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BellRing,
   BookOpen,
-  Captions,
   CheckCircle2,
-  Hand,
-  MessageSquareText,
   Send,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
@@ -28,9 +24,24 @@ const VISUAL_BOARD_CARDS = [
 ];
 
 const VISUAL_ALERTS = [
-  { id: 'info', label: 'General Attention Cue', detail: 'Calm teal visual banner for routine updates.', tone: 'border-teal-300 bg-teal-50 text-teal-950' },
-  { id: 'turn', label: 'Your Turn / Counter Ready', detail: 'High-contrast sky notification banner.', tone: 'border-sky-300 bg-sky-50 text-[#0F294A]' },
-  { id: 'urgent', label: 'Urgent Visual Alert', detail: 'Clear amber/rose visual banner (no harsh flashing).', tone: 'border-rose-300 bg-rose-50 text-rose-950' },
+  {
+    id: 'info',
+    label: 'General Attention Cue',
+    detail: 'Calm sage visual banner for routine updates.',
+    tone: 'border-l-4 border-[#159A96] border border-[#E1E8ED] bg-[#DDF3F0] text-[#172B3A]',
+  },
+  {
+    id: 'turn',
+    label: 'Your Turn / Counter Ready',
+    detail: 'High-contrast notification banner for counter readiness.',
+    tone: 'border-l-4 border-[#142B4A] border border-[#CBD6DF] bg-[#DDF3F0] text-[#0D6E6B]',
+  },
+  {
+    id: 'urgent',
+    label: 'Urgent Visual Alert',
+    detail: 'Clear rose visual banner (no harsh flashing).',
+    tone: 'border-l-4 border-[#9E2A22] border border-[#E8B8B4] bg-[#FDF0EF] text-[#172B3A]',
+  },
 ];
 
 export function DeafAccessibilitySection() {
@@ -70,24 +81,21 @@ export function DeafAccessibilitySection() {
     <div className="space-y-8">
       {/* Row 1: Visual Communication Board & Text-Based Communication */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section aria-labelledby="deaf-board-heading" className="ab-card rounded-2xl p-6 shadow-xs">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-[#0D7A73]">
-              <MessageSquareText className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="deaf-board-heading" className="text-lg font-bold text-[#0F294A]">
-                Visual Communication Board
-              </h2>
-              <p className="text-xs text-slate-500">Tap any phrase to enlarge it for easy reading</p>
-            </div>
+        <section aria-labelledby="deaf-board-heading" className="ab-card rounded-lg p-5 sm:p-6">
+          <div>
+            <h2 id="deaf-board-heading" className="text-base font-semibold text-[#172B3A]">
+              Visual Communication Board
+            </h2>
+            <p className="mt-0.5 text-xs text-[#516170]">
+              Tap any phrase to enlarge it for easy reading
+            </p>
           </div>
 
-          <div className="mt-4 rounded-2xl border-2 border-[#0F294A] bg-sky-50/70 p-5 text-center">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="mt-4 rounded-md border-l-4 border-[#159A96] bg-[#DDF3F0] px-5 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#516170]">
               Active Visual Display
             </p>
-            <p className="mt-2 text-xl font-bold text-[#0F294A] sm:text-2xl">
+            <p className="mt-1.5 text-xl font-semibold text-[#0D6E6B] sm:text-2xl">
               {activeVisualCard}
             </p>
           </div>
@@ -98,10 +106,10 @@ export function DeafAccessibilitySection() {
                 key={card}
                 type="button"
                 onClick={() => setActiveVisualCard(card)}
-                className={`min-h-[46px] rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                className={`min-h-[44px] rounded-md border px-3 py-2 text-left text-xs font-medium transition-colors ${
                   activeVisualCard === card
-                    ? 'border-[#0D7A73] bg-[#0D7A73] text-white'
-                    : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                    ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                    : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                 }`}
               >
                 {card}
@@ -111,37 +119,42 @@ export function DeafAccessibilitySection() {
         </section>
 
         {/* Text-Based Communication */}
-        <section aria-labelledby="deaf-text-heading" className="ab-card flex flex-col justify-between rounded-2xl p-6 shadow-xs">
+        <section
+          aria-labelledby="deaf-text-heading"
+          className="ab-card flex flex-col justify-between rounded-lg p-5 sm:p-6"
+        >
           <div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 id="deaf-text-heading" className="text-lg font-bold text-[#0F294A]">
+                <h2 id="deaf-text-heading" className="text-base font-semibold text-[#172B3A]">
                   Text-Based Communication
                 </h2>
-                <p className="text-xs text-slate-500">Local text exchange pad for in-person conversations</p>
+                <p className="mt-0.5 text-xs text-[#516170]">
+                  Local text exchange pad for in-person conversations
+                </p>
               </div>
               <Link
                 to="/patient"
-                className="text-xs font-bold text-[#0D7A73] hover:underline"
+                className="shrink-0 text-xs font-semibold text-[#245B85] hover:text-[#0D6E6B] hover:underline"
               >
                 Open Live Bridge &rarr;
               </Link>
             </div>
 
-            <div className="mt-4 max-h-52 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="mt-4 max-h-56 divide-y divide-[#E1E8ED] overflow-y-auto rounded-md border border-[#E1E8ED] bg-[#F3F6F8]">
               {textMessages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={`rounded-xl px-3.5 py-2.5 text-sm ${
+                  className={`px-3.5 py-2.5 text-sm ${
                     msg.sender === 'You'
-                      ? 'ml-6 bg-[#0F294A] text-white'
-                      : 'mr-6 border border-slate-200 bg-white text-slate-900'
+                      ? 'border-l-2 border-[#159A96] bg-[#DDF3F0]/60 text-[#172B3A]'
+                      : 'bg-[#FFFFFF] text-[#172B3A]'
                   }`}
                 >
-                  <span className="block text-[10px] font-bold uppercase opacity-75">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#516170]">
                     {msg.sender}
                   </span>
-                  <span className="font-medium">{msg.text}</span>
+                  <span className="mt-0.5 block font-medium">{msg.text}</span>
                 </div>
               ))}
             </div>
@@ -157,11 +170,11 @@ export function DeafAccessibilitySection() {
               value={draftText}
               onChange={(e) => setDraftText(e.target.value)}
               placeholder="Type your message clearly..."
-              className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0F294A] focus:outline-none"
+              className="ab-input flex-1 rounded-md px-3.5 py-2 text-sm"
             />
             <button
               type="submit"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#0D7A73] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0b655f]"
+              className="ab-btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-4 py-2 text-sm"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               <span>Display</span>
@@ -172,47 +185,37 @@ export function DeafAccessibilitySection() {
 
       {/* Row 2: Live Captions Interface Placeholder & Visual Alerts */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section aria-labelledby="deaf-captions-heading" className="ab-card rounded-2xl p-6 shadow-xs">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#0284C7]">
-              <Captions className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="deaf-captions-heading" className="text-lg font-bold text-[#0F294A]">
-                Live Captions Interface
-              </h2>
-              <p className="text-xs text-slate-500">
-                Dedicated caption viewport ready for Phase 2 real-time speech-to-text streaming
-              </p>
-            </div>
+        <section aria-labelledby="deaf-captions-heading" className="ab-card rounded-lg p-5 sm:p-6">
+          <div>
+            <h2 id="deaf-captions-heading" className="text-base font-semibold text-[#172B3A]">
+              Live Captions Interface
+            </h2>
+            <p className="mt-0.5 text-xs text-[#516170]">
+              Dedicated caption viewport ready for Phase 2 real-time speech-to-text streaming
+            </p>
           </div>
 
-          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-900 p-5 text-white">
-            <div className="flex items-center justify-between text-xs text-sky-300">
-              <span className="font-bold uppercase tracking-wider">Caption Stream Container</span>
-              <span className="rounded-full bg-slate-800 px-2.5 py-0.5 font-semibold">
+          <div className="mt-4 rounded-md border border-[#142B4A] bg-[#142B4A] p-5 text-[#FFFFFF]">
+            <div className="flex items-center justify-between text-xs text-[#DDF3F0]">
+              <span className="font-semibold uppercase tracking-wider">Caption Stream Container</span>
+              <span className="rounded border border-[#E1E8ED]/30 bg-[#245B85] px-2 py-0.5 text-[11px] font-medium text-[#FFFFFF]">
                 Phase 2 Ready
               </span>
             </div>
-            <p className="mt-3 text-base font-medium leading-relaxed text-slate-100">
+            <p className="mt-3 text-base font-medium leading-relaxed text-[#FFFFFF]">
               Live speech-to-text captions will appear here in large, high-contrast typography once the Phase 2 audio-captioning service is connected.
             </p>
           </div>
         </section>
 
-        <section aria-labelledby="deaf-alerts-heading" className="ab-card rounded-2xl p-6 shadow-xs">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-              <BellRing className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="deaf-alerts-heading" className="text-lg font-bold text-[#0F294A]">
-                Visual Alerts
-              </h2>
-              <p className="text-xs text-slate-500">
-                High-visibility, flash-free visual alert banners instead of audio-only chimes
-              </p>
-            </div>
+        <section aria-labelledby="deaf-alerts-heading" className="ab-card rounded-lg p-5 sm:p-6">
+          <div>
+            <h2 id="deaf-alerts-heading" className="text-base font-semibold text-[#172B3A]">
+              Visual Alerts
+            </h2>
+            <p className="mt-0.5 text-xs text-[#516170]">
+              High-visibility, flash-free visual alert banners instead of audio-only chimes
+            </p>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
@@ -221,10 +224,10 @@ export function DeafAccessibilitySection() {
                 key={alert.id}
                 type="button"
                 onClick={() => setActiveAlert(alert)}
-                className={`rounded-xl border px-3 py-2 text-xs font-bold ${
+                className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   activeAlert.id === alert.id
-                    ? 'border-[#0F294A] bg-[#0F294A] text-white'
-                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                    ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                    : 'border-[#CBD6DF] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                 }`}
               >
                 {alert.label}
@@ -235,54 +238,50 @@ export function DeafAccessibilitySection() {
           <div
             role="status"
             aria-live="polite"
-            className={`mt-4 rounded-xl border-2 p-4 ${activeAlert.tone}`}
+            className={`mt-4 rounded-md px-4 py-3 ${activeAlert.tone}`}
           >
-            <p className="text-sm font-bold">{activeAlert.label}</p>
-            <p className="mt-1 text-xs">{activeAlert.detail}</p>
+            <p className="text-sm font-semibold">{activeAlert.label}</p>
+            <p className="mt-0.5 text-xs opacity-90">{activeAlert.detail}</p>
           </div>
         </section>
       </div>
 
       {/* Dedicated Sign Language Learning Interface */}
-      <section
-        aria-labelledby="sign-learning-heading"
-        className="ab-card rounded-2xl p-6 shadow-sm sm:p-8"
-      >
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 md:flex-row md:items-center">
-          <div className="flex items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0D7A73]">
-              <Hand className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="sign-learning-heading" className="text-xl font-bold text-[#0F294A]">
-                Sign Language Learning Hub
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Structured beginner reference lessons for fingerspelling, numbers, greetings, everyday phrases, emergency signs, and short conversations.
-              </p>
-            </div>
+      <section aria-labelledby="sign-learning-heading" className="ab-card rounded-lg p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 border-b border-[#E1E8ED] pb-4 md:flex-row md:items-center">
+          <div>
+            <h2 id="sign-learning-heading" className="text-lg font-semibold text-[#172B3A]">
+              Sign Language Learning Hub
+            </h2>
+            <p className="mt-0.5 text-sm text-[#516170]">
+              Structured beginner reference lessons for fingerspelling, numbers, greetings, everyday phrases, emergency signs, and short conversations.
+            </p>
           </div>
 
           {/* Learning Progress */}
-          <div className="min-w-[210px] rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-            <div className="flex items-center justify-between text-xs font-bold text-[#0F294A]">
+          <div className="min-w-[200px] border-l-2 border-[#159A96] pl-3.5">
+            <div className="flex items-center justify-between gap-4 text-xs font-semibold text-[#0D6E6B]">
               <span>Practice Progress</span>
               <span>{progressPercent}%</span>
             </div>
-            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E1E8ED]">
               <div
-                className="h-full rounded-full bg-[#0D7A73] transition-all"
+                className="h-full rounded-full bg-[#159A96] transition-all"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-[11px] text-[#516170]">
               {completedModules.length} of {totalLearningModules} modules checked off
             </p>
           </div>
         </div>
 
         {/* Learning Category Tabs */}
-        <div className="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Sign language learning modules">
+        <div
+          className="mt-1 flex gap-1 overflow-x-auto border-b border-[#E1E8ED]"
+          role="tablist"
+          aria-label="Sign language learning modules"
+        >
           {[
             { id: 'alphabet', label: 'Alphabet (A–Z)' },
             { id: 'numbers', label: 'Numbers (0–10)' },
@@ -297,10 +296,10 @@ export function DeafAccessibilitySection() {
               role="tab"
               aria-selected={signTab === tab.id}
               onClick={() => setSignTab(tab.id)}
-              className={`min-h-[40px] rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
+              className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
                 signTab === tab.id
-                  ? 'border-[#0F294A] bg-[#0F294A] text-white'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'border-[#159A96] text-[#0D6E6B]'
+                  : 'border-transparent text-[#516170] hover:text-[#172B3A]'
               }`}
             >
               {tab.label}
@@ -309,33 +308,33 @@ export function DeafAccessibilitySection() {
         </div>
 
         {/* Module Content */}
-        <div className="mt-6">
+        <div className="mt-5">
           {signTab === 'alphabet' && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="grid grid-cols-6 gap-2 sm:grid-cols-9 lg:col-span-7">
+              <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-9 lg:col-span-7">
                 {SIGN_ALPHABET.map((item) => (
                   <button
                     key={item.symbol}
                     type="button"
                     onClick={() => setSelectedLetter(item)}
-                    className={`min-h-[44px] rounded-xl border text-sm font-bold transition-colors ${
+                    className={`min-h-[40px] rounded border text-sm font-semibold transition-colors ${
                       selectedLetter.symbol === item.symbol
-                        ? 'border-[#0D7A73] bg-[#0D7A73] text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-900 hover:bg-slate-100'
+                        ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                        : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                     }`}
                   >
                     {item.symbol}
                   </button>
                 ))}
               </div>
-              <div className="rounded-2xl border border-teal-200 bg-teal-50/50 p-5 lg:col-span-5">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#0D7A73]">
+              <div className="border-l-2 border-[#159A96] bg-[#DDF3F0]/60 p-5 lg:col-span-5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#516170]">
                   Fingerspelling Guide
                 </p>
-                <p className="mt-2 text-4xl font-extrabold text-[#0F294A]">
+                <p className="mt-1.5 text-4xl font-semibold text-[#0D6E6B]">
                   {selectedLetter.symbol}
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                <p className="mt-2 text-sm leading-relaxed text-[#172B3A]">
                   {selectedLetter.handshape}
                 </p>
               </div>
@@ -350,24 +349,24 @@ export function DeafAccessibilitySection() {
                     key={item.number}
                     type="button"
                     onClick={() => setSelectedNumber(item)}
-                    className={`min-h-[48px] rounded-xl border text-base font-bold transition-colors ${
+                    className={`min-h-[44px] rounded border text-base font-semibold transition-colors ${
                       selectedNumber.number === item.number
-                        ? 'border-[#0F294A] bg-[#0F294A] text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-900 hover:bg-slate-100'
+                        ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                        : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                     }`}
                   >
                     {item.number}
                   </button>
                 ))}
               </div>
-              <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-5 lg:col-span-5">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#0284C7]">
+              <div className="border-l-2 border-[#159A96] bg-[#DDF3F0]/60 p-5 lg:col-span-5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#516170]">
                   Number Handshape Guide
                 </p>
-                <p className="mt-2 text-4xl font-extrabold text-[#0F294A]">
+                <p className="mt-1.5 text-4xl font-semibold text-[#0D6E6B]">
                   {selectedNumber.number}
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                <p className="mt-2 text-sm leading-relaxed text-[#172B3A]">
                   {selectedNumber.cue}
                 </p>
               </div>
@@ -375,18 +374,16 @@ export function DeafAccessibilitySection() {
           )}
 
           {(signTab === 'greetings' || signTab === 'phrases' || signTab === 'emergency') && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-[#E1E8ED] bg-[#E1E8ED] sm:grid-cols-2">
               {SIGN_LESSONS[signTab].map((lesson) => (
                 <div
                   key={lesson.id}
-                  className={`rounded-2xl border p-4 ${
-                    signTab === 'emergency'
-                      ? 'border-rose-200 bg-rose-50/40'
-                      : 'border-slate-200 bg-slate-50/60'
+                  className={`p-4 ${
+                    signTab === 'emergency' ? 'bg-[#FDF0EF]' : 'bg-[#F3F6F8]'
                   }`}
                 >
-                  <p className="text-base font-bold text-[#0F294A]">{lesson.phrase}</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                  <p className="text-sm font-semibold text-[#0D6E6B]">{lesson.phrase}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-[#516170]">
                     {lesson.motion}
                   </p>
                 </div>
@@ -395,17 +392,14 @@ export function DeafAccessibilitySection() {
           )}
 
           {signTab === 'conversations' && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-[#E1E8ED] bg-[#E1E8ED] md:grid-cols-2">
               {SIGN_LESSONS.conversations.map((conv) => (
-                <div
-                  key={conv.id}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5"
-                >
+                <div key={conv.id} className="bg-[#F3F6F8] p-5">
                   <div className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-[#0D7A73]" aria-hidden="true" />
-                    <h3 className="text-base font-bold text-[#0F294A]">{conv.title}</h3>
+                    <BookOpen className="h-4 w-4 text-[#245B85]" aria-hidden="true" />
+                    <h3 className="text-sm font-semibold text-[#0D6E6B]">{conv.title}</h3>
                   </div>
-                  <ul className="mt-3 space-y-2 text-sm text-slate-700">
+                  <ul className="mt-2.5 space-y-1.5 text-sm text-[#172B3A]">
                     {conv.steps.map((step) => (
                       <li key={step}>{step}</li>
                     ))}
@@ -416,17 +410,17 @@ export function DeafAccessibilitySection() {
           )}
 
           {/* Mark current module practiced */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-            <p className="text-xs text-slate-600">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E1E8ED] pt-4">
+            <p className="text-xs text-[#516170]">
               Note: Camera-based sign language recognition is reserved for Phase 2; no simulated recognition scores are displayed.
             </p>
             <button
               type="button"
               onClick={() => toggleModuleComplete(signTab)}
-              className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-[38px] items-center gap-2 rounded-md border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 completedModules.includes(signTab)
-                  ? 'border-[#0D7A73] bg-[#0D7A73] text-white'
-                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                  ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                  : 'border-[#CBD6DF] bg-[#FFFFFF] text-[#172B3A] hover:bg-[#E8EEF3]'
               }`}
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />

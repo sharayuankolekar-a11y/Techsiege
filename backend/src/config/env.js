@@ -18,19 +18,62 @@ function parseOrigins(rawOrigins) {
     .filter(Boolean);
 }
 
-const groqApiKey = (process.env.GROQ_API_KEY || '').trim();
-const isPlaceholderKey =
-  !groqApiKey ||
-  groqApiKey === 'your_groq_api_key_here' ||
-  groqApiKey.startsWith('gsk_your_');
+function cleanConfigValue(rawValue, placeholderPatterns = []) {
+  const value = (rawValue || '').trim();
+  if (!value) return '';
+  const lower = value.toLowerCase();
+  for (const pattern of placeholderPatterns) {
+    if (lower === pattern.toLowerCase() || lower.startsWith(pattern.toLowerCase())) {
+      return '';
+    }
+  }
+  return value;
+}
+
+const groqApiKey = cleanConfigValue(process.env.GROQ_API_KEY, [
+  'your_groq_api_key_here',
+  'gsk_your_',
+]);
+
+const supabaseUrl = cleanConfigValue(process.env.SUPABASE_URL, [
+  'your_supabase_url_here',
+  'https://your-project-ref.supabase.co',
+]);
+
+const supabaseServiceRoleKey = cleanConfigValue(
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY,
+  [
+    'your_supabase_service_role_key_here',
+    'sb_secret_your_',
+    'eyj_your_',
+  ]
+);
+
+const authorizedPatientEmail = (
+  process.env.AUTHORIZED_PATIENT_EMAIL || 'sharayuankolekar765@gmail.com'
+)
+  .trim()
+  .toLowerCase();
+
+const authorizedStaffEmail = (
+  process.env.AUTHORIZED_STAFF_EMAIL || 'shravyanaik1832@gmail.com'
+)
+  .trim()
+  .toLowerCase();
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProduction: process.env.NODE_ENV === 'production',
+  isTest: process.env.NODE_ENV === 'test',
   port: parsePositiveInt(process.env.PORT, 5000),
   clientOrigins: parseOrigins(process.env.CLIENT_ORIGIN),
-  groqApiKey: isPlaceholderKey ? '' : groqApiKey,
+  groqApiKey,
   groqModel: (process.env.GROQ_MODEL || 'openai/gpt-oss-120b').trim(),
+  supabaseUrl,
+  supabaseServiceRoleKey,
+  supabaseConfigured: Boolean(supabaseUrl && supabaseServiceRoleKey),
+  authorizedPatientEmail,
+  authorizedStaffEmail,
   rateLimitWindowMs: parsePositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
   rateLimitMax: parsePositiveInt(process.env.RATE_LIMIT_MAX, 200),
   aiRateLimitMax: parsePositiveInt(process.env.AI_RATE_LIMIT_MAX, 30),

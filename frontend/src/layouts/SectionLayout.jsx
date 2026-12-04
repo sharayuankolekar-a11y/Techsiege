@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, SlidersHorizontal } from 'lucide-react';
-import { CategoryIcon } from '../components/CategoryIcon';
+import { ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { PLATFORM_CATEGORIES } from '../utils/platformCategories';
 import { MainLayout } from './MainLayout';
 
@@ -11,60 +10,52 @@ export function SectionLayout({ categoryId, children }) {
 
   return (
     <MainLayout>
-      {/* Section Header Banner */}
+      {/* Clinical Navy Workspace Header */}
       <section
         aria-labelledby="section-page-title"
-        className={`border-b border-slate-200 bg-gradient-to-b ${category.gradient}`}
+        className="border-b border-[#284973] bg-[#142B4A] text-[#FFFFFF]"
       >
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link
-              to="/"
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0F294A] transition-colors hover:bg-slate-50"
+            <nav
+              aria-label="Breadcrumb"
+              className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#B8C7D9]"
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Back to Home</span>
-            </Link>
+              <Link to="/" className="hover:text-[#FFFFFF] hover:underline">
+                Home
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5 text-[#7A94B2]" aria-hidden="true" />
+              <span>{category.group}</span>
+              <ChevronRight className="h-3.5 w-3.5 text-[#7A94B2]" aria-hidden="true" />
+              <span className="font-semibold text-[#DDF3F0]">{category.shortTitle}</span>
+            </nav>
 
             <Link
               to="/accessibility"
               state={{ from: category.route }}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#2C4F7B] bg-[#1B365D] px-3 py-1.5 text-xs font-semibold text-[#DDF3F0] transition-colors hover:bg-[#234473]"
             >
-              <SlidersHorizontal className="h-4 w-4 text-[#0D7A73]" aria-hidden="true" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#159A96]" aria-hidden="true" />
               <span>Display &amp; Audio Settings</span>
             </Link>
           </div>
 
-          <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-start">
-            <span
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border ${category.accentBorder} ${category.accentBg} ${category.accentText}`}
+          <div className="mt-5 max-w-3xl">
+            <h1
+              id="section-page-title"
+              className="text-2xl font-semibold tracking-tight text-[#FFFFFF] sm:text-3xl"
             >
-              <CategoryIcon name={category.iconName} className="h-7 w-7" />
-            </span>
-
-            <div className="max-w-3xl">
-              <span
-                className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-bold ${category.badgeBg}`}
-              >
-                {category.group}
-              </span>
-              <h1
-                id="section-page-title"
-                className="mt-2 text-2xl font-bold tracking-tight text-[#0F294A] sm:text-4xl"
-              >
-                {category.title}
-              </h1>
-              <p className="mt-2 text-base leading-relaxed text-slate-600">
-                {category.description}
-              </p>
-            </div>
+              {category.title}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#C6D4E3] sm:text-base">
+              {category.description}
+            </p>
           </div>
 
-          {/* Quick Section Switcher */}
+          {/* Section Switcher Tab Bar */}
           <nav
             aria-label="Switch between support sections"
-            className="mt-6 flex gap-2 overflow-x-auto pb-1"
+            className="mt-6 flex gap-1 overflow-x-auto border-t border-[#284973] pt-1.5"
           >
             {PLATFORM_CATEGORIES.map((item) => {
               const active = item.id === category.id;
@@ -73,13 +64,13 @@ export function SectionLayout({ categoryId, children }) {
                   key={item.id}
                   to={item.route}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
                     active
-                      ? 'border-[#0F294A] bg-[#0F294A] text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                      ? 'border-[#159A96] bg-[#1B365D] text-[#FFFFFF]'
+                      : 'border-transparent text-[#B8C7D9] hover:text-[#FFFFFF]'
                   }`}
                 >
-                  <span>{item.shortTitle}</span>
+                  {item.shortTitle}
                 </Link>
               );
             })}
@@ -87,8 +78,8 @@ export function SectionLayout({ categoryId, children }) {
         </div>
       </section>
 
-      {/* Section Main Content */}
-      <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+      {/* Main Clinical Light Workspace */}
+      <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-10">
         {children}
       </div>
     </MainLayout>

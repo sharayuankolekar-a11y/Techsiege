@@ -22,33 +22,10 @@ const ICON_MAP = {
   Armchair,
 };
 
-const TONE_CLASSES = {
-  navy: {
-    idleIconBg: 'bg-slate-100 text-[#0F294A]',
-    selectedBorder: 'border-[#0F294A] bg-sky-50/70 ring-2 ring-[#0F294A]/20',
-    selectedIconBg: 'bg-[#0F294A] text-white',
-  },
-  teal: {
-    idleIconBg: 'bg-teal-50 text-[#0D7A73]',
-    selectedBorder: 'border-[#0D7A73] bg-teal-50/70 ring-2 ring-[#0D7A73]/20',
-    selectedIconBg: 'bg-[#0D7A73] text-white',
-  },
-  sky: {
-    idleIconBg: 'bg-sky-50 text-[#0284C7]',
-    selectedBorder: 'border-[#0284C7] bg-sky-50/80 ring-2 ring-[#0284C7]/20',
-    selectedIconBg: 'bg-[#0284C7] text-white',
-  },
-  urgent: {
-    idleIconBg: 'bg-rose-50 text-rose-700',
-    selectedBorder: 'border-rose-700 bg-rose-50/80 ring-2 ring-rose-700/20',
-    selectedIconBg: 'bg-rose-700 text-white',
-  },
-};
-
 export function PictogramCard({ option, isSelected, onToggle }) {
   const { language, highContrast } = useAccessibility();
   const Icon = ICON_MAP[option.iconName] || LifeBuoy;
-  const tone = TONE_CLASSES[option.tone] || TONE_CLASSES.navy;
+  const isUrgent = option.tone === 'urgent';
   const localizedLabel =
     language !== 'en' && option.translations?.[language]
       ? option.translations[language]
@@ -59,44 +36,52 @@ export function PictogramCard({ option, isSelected, onToggle }) {
       type="button"
       onClick={() => onToggle(option)}
       aria-pressed={isSelected}
-      className={`ab-card group relative flex min-h-[132px] w-full flex-col items-start justify-between rounded-2xl p-4 text-left transition-all ${
+      className={`group flex min-h-[96px] w-full flex-col justify-between rounded-lg border p-3.5 text-left transition-colors ${
         isSelected
-          ? `${tone.selectedBorder} shadow-sm`
-          : 'hover:border-slate-400 hover:shadow-sm'
-      } ${highContrast && isSelected ? 'bg-amber-50 border-black' : ''}`}
+          ? isUrgent
+            ? 'border-[#9E2A22] bg-[#FDF0EF]'
+            : 'border-[#159A96] bg-[#DDF3F0]'
+          : 'border-[#E1E8ED] bg-[#FFFFFF] hover:border-[#CBD6DF] hover:bg-[#F3F6F8]'
+      } ${highContrast && isSelected ? 'border-2 border-[#142B4A]' : ''}`}
     >
-      <div className="flex w-full items-start justify-between gap-2">
+      <div className="flex w-full items-center justify-between gap-2">
         <span
-          className={`flex h-12 w-12 items-center justify-center rounded-xl transition-colors ${
-            isSelected ? tone.selectedIconBg : tone.idleIconBg
+          className={`flex h-7 w-7 items-center justify-center rounded ${
+            isUrgent
+              ? 'bg-[#FDF0EF] text-[#9E2A22]'
+              : isSelected
+                ? 'bg-[#FFFFFF] text-[#0D6E6B]'
+                : 'bg-[#F3F6F8] text-[#245B85]'
           }`}
           aria-hidden="true"
         >
-          <Icon className="h-6 w-6" />
+          <Icon className="h-4 w-4 shrink-0" />
         </span>
 
         <span
-          className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold transition-colors ${
+          className={`flex h-5 w-5 items-center justify-center rounded border transition-colors ${
             isSelected
-              ? 'border-[#0F294A] bg-[#0F294A] text-white'
-              : 'border-slate-300 bg-white text-transparent'
+              ? isUrgent
+                ? 'border-[#9E2A22] bg-[#9E2A22] text-[#FFFFFF]'
+                : 'border-[#159A96] bg-[#159A96] text-[#FFFFFF]'
+              : 'border-[#CBD6DF] bg-[#FFFFFF] text-transparent'
           }`}
           aria-hidden="true"
         >
-          <Check className="h-4 w-4" />
+          <Check className="h-3.5 w-3.5" />
         </span>
       </div>
 
-      <div className="mt-3 w-full">
-        <p className="text-base font-semibold leading-snug text-slate-900">
+      <div className="mt-2.5 w-full">
+        <p className="text-sm font-semibold leading-snug text-[#172B3A]">
           {option.label}
         </p>
         {localizedLabel && (
-          <p className="mt-1 text-sm font-medium text-[#0D7A73]">
+          <p className="mt-0.5 text-xs font-medium text-[#0D6E6B]">
             {localizedLabel}
           </p>
         )}
-        <p className="mt-1 text-xs font-medium text-slate-500">
+        <p className="mt-1 text-[11px] font-medium text-[#637381]">
           {option.category}
         </p>
       </div>

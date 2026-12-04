@@ -1,18 +1,17 @@
-import { useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
-  ArrowLeftRight,
-  BookOpen,
   ChevronDown,
   Globe,
-  Home,
+  LogIn,
+  LogOut,
   Menu,
   SlidersHorizontal,
-  UserCheck,
   X,
 } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { useAuth } from '../context/AuthContext';
 import { useCommunication } from '../context/CommunicationContext';
 import { LANGUAGE_OPTIONS } from '../data/communicationOptions';
 import { PLATFORM_CATEGORIES } from '../utils/platformCategories';
@@ -21,33 +20,63 @@ import { CategoryIcon } from './CategoryIcon';
 export function Navbar({ variant = 'landing' }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sectionsOpen, setSectionsOpen] = useState(false);
+  const sectionsMenuRef = useRef(null);
   const { language, setLanguage, highContrast } = useAccessibility();
+  const { user, role, isAuthenticated, signOut } = useAuth();
   const { stats } = useCommunication();
   const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!sectionsOpen) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (sectionsMenuRef.current && !sectionsMenuRef.current.contains(event.target)) {
+        setSectionsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSectionsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [sectionsOpen]);
 
   const headerBg = highContrast
-    ? 'bg-white border-b-2 border-slate-950 text-black'
-    : 'bg-white/95 backdrop-blur border-b border-slate-200 text-slate-900';
+    ? 'bg-[#0B1B30] border-b-2 border-[#4D6C92] text-[#FFFFFF]'
+    : 'bg-[#142B4A] border-b border-[#284973] text-[#FFFFFF]';
+
+  const staffDestination =
+    role === 'patient' ? '/staff-access' : '/staff/dashboard';
+
+  const handleSignOut = async () => {
+    await signOut();
+    setMobileMenuOpen(false);
+    navigate('/login');
+  };
 
   const brandLogo = (
     <Link
       to="/"
-      className="flex items-center gap-3 rounded-xl px-1.5 py-1 text-left transition-colors hover:opacity-90"
+      className="flex shrink-0 items-center gap-2.5 rounded-md py-1 text-left transition-opacity hover:opacity-90"
       aria-label="Accessibility Bridge Home"
     >
       <span
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F294A] text-white shadow-sm"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#159A96] text-[#FFFFFF]"
         aria-hidden="true"
       >
-        <Activity className="h-5 w-5 text-sky-300" />
+        <Activity className="h-4 w-4" />
       </span>
-      <span className="flex flex-col leading-tight">
-        <span className="text-base font-bold tracking-tight text-[#0F294A]">
-          Accessibility Bridge
-        </span>
-        <span className="hidden text-xs font-medium text-slate-500 sm:inline">
-          Healthcare &amp; Accessibility Platform
-        </span>
+      <span className="whitespace-nowrap text-sm font-semibold tracking-tight text-[#FFFFFF] sm:text-base">
+        Accessibility Bridge
       </span>
     </Link>
   );
@@ -58,15 +87,14 @@ export function Navbar({ variant = 'landing' }) {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             {brandLogo}
-            <span className="hidden items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0D7A73] md:inline-flex">
-              <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Current mode: Patient / Visitor
+            <span className="hidden border-l border-[#284973] pl-3 text-xs font-medium text-[#B8C7D9] md:inline">
+              Patient / Visitor Workspace
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5">
-              <Globe className="h-4 w-4 text-[#0F294A]" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 rounded-md border border-[#2C4F7B] bg-[#1B365D] px-2.5 py-1.5">
+              <Globe className="h-3.5 w-3.5 text-[#159A96]" aria-hidden="true" />
               <label htmlFor="patient-language-select" className="sr-only">
                 Select language preference
               </label>
@@ -74,10 +102,14 @@ export function Navbar({ variant = 'landing' }) {
                 id="patient-language-select"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="bg-transparent text-sm font-medium text-slate-800 focus:outline-none"
+                className="bg-transparent text-xs font-semibold text-[#FFFFFF] focus:outline-none sm:text-sm"
               >
                 {LANGUAGE_OPTIONS.map((option) => (
-                  <option key={option.code} value={option.code}>
+                  <option
+                    key={option.code}
+                    value={option.code}
+                    className="bg-[#FFFFFF] text-[#172B3A]"
+                  >
                     {option.label}
                   </option>
                 ))}
@@ -86,46 +118,43 @@ export function Navbar({ variant = 'landing' }) {
 
             <Link
               to="/knowledge-hub"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-sm font-semibold text-[#0D7A73] transition-colors hover:bg-teal-100"
+              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-[#DDF3F0] transition-colors hover:bg-[#1B365D] hover:text-[#FFFFFF]"
             >
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Knowledge Hub</span>
+              Knowledge Hub
             </Link>
 
             <Link
               to="/accessibility"
               state={{ from: location.pathname }}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-[#C6D4E3] transition-colors hover:bg-[#1B365D] hover:text-[#FFFFFF]"
               aria-label="Accessibility Settings"
             >
-              <SlidersHorizontal className="h-4 w-4 text-[#0F294A]" aria-hidden="true" />
-              <span className="hidden sm:inline">Accessibility</span>
+              <span className="hidden sm:inline">Display</span>
+              <SlidersHorizontal className="h-4 w-4 sm:hidden" aria-hidden="true" />
             </Link>
 
             <Link
-              to="/staff"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-[#0F294A] transition-colors hover:bg-sky-100"
+              to="/staff-access"
+              className="inline-flex min-h-[38px] items-center rounded-md border border-[#2C4F7B] bg-[#1B365D] px-3 py-1.5 text-xs font-medium text-[#D6E1EC] transition-colors hover:bg-[#245B85] hover:text-[#FFFFFF] sm:text-sm"
             >
-              <ArrowLeftRight className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
-              <span className="hidden md:inline">Staff View</span>
-              {stats.pending > 0 && (
-                <span className="rounded-full bg-[#0F294A] px-2 py-0.5 text-xs font-bold text-white">
-                  {stats.pending}
-                </span>
-              )}
+              Staff Dashboard
             </Link>
 
-            <Link
-              to="/"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#0F294A] px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#173a66]"
+            {user?.email && (
+              <span className="hidden rounded border border-[#2C4F7B] bg-[#1B365D] px-2.5 py-1 text-xs font-medium text-[#DDF3F0] lg:inline">
+                {user.email}
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#2C4F7B] bg-[#1B365D] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#245B85] sm:text-sm"
             >
-              <Home className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Home</span>
-            </Link>
+              <LogOut className="h-3.5 w-3.5 text-[#159A96]" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
           </div>
-        </div>
-        <div className="border-t border-slate-100 bg-slate-50 px-4 py-1.5 text-xs font-medium text-slate-600 md:hidden">
-          Current mode: <span className="font-semibold text-[#0D7A73]">Patient / Visitor</span>
         </div>
       </header>
     );
@@ -137,53 +166,49 @@ export function Navbar({ variant = 'landing' }) {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             {brandLogo}
-            <div className="hidden h-6 w-px bg-slate-200 md:block" aria-hidden="true" />
-            <div className="hidden items-center gap-2 md:flex">
-              <span className="text-sm font-bold text-slate-900">Staff Dashboard</span>
-              <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-3 py-0.5 text-xs font-semibold text-[#0F294A]">
-                Current mode: Hospital Staff
-              </span>
-            </div>
+            <span className="hidden border-l border-[#284973] pl-3 text-xs font-medium text-[#B8C7D9] md:inline">
+              Staff Operations
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <Link
               to="/knowledge-hub"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-sm font-semibold text-[#0D7A73] transition-colors hover:bg-teal-100"
+              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-[#DDF3F0] transition-colors hover:bg-[#1B365D] hover:text-[#FFFFFF]"
             >
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-              <span>Knowledge Hub</span>
+              Knowledge Hub
             </Link>
 
             <Link
               to="/accessibility"
               state={{ from: location.pathname }}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-[#C6D4E3] transition-colors hover:bg-[#1B365D] hover:text-[#FFFFFF]"
             >
-              <SlidersHorizontal className="h-4 w-4 text-[#0F294A]" aria-hidden="true" />
-              <span className="hidden sm:inline">Accessibility Settings</span>
+              <span className="hidden sm:inline">Accessibility</span>
+              <SlidersHorizontal className="h-4 w-4 sm:hidden" aria-hidden="true" />
             </Link>
 
-            <Link
-              to="/patient"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#0D7A73] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0b655f]"
-            >
-              <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-              <span>Patient View</span>
-            </Link>
+            {stats.pending > 0 && (
+              <span className="rounded bg-[#159A96] px-2 py-0.5 text-xs font-semibold text-[#FFFFFF]">
+                {stats.pending} pending
+              </span>
+            )}
 
-            <Link
-              to="/"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#0F294A] px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#173a66]"
+            {user?.email && (
+              <span className="hidden rounded border border-[#2C4F7B] bg-[#1B365D] px-2.5 py-1 text-xs font-medium text-[#DDF3F0] lg:inline">
+                {user.email}
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#2C4F7B] bg-[#1B365D] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#245B85] sm:text-sm"
             >
-              <Home className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Home</span>
-            </Link>
+              <LogOut className="h-3.5 w-3.5 text-[#159A96]" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
           </div>
-        </div>
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-1.5 text-xs font-medium text-slate-600 md:hidden">
-          <span className="font-semibold text-slate-800">Staff Dashboard</span>
-          <span className="font-semibold text-[#0F294A]">Hospital Staff</span>
         </div>
       </header>
     );
@@ -191,62 +216,69 @@ export function Navbar({ variant = 'landing' }) {
 
   return (
     <header className={`sticky top-0 z-30 ${headerBg}`}>
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         {brandLogo}
 
-        <nav className="hidden items-center gap-5 lg:flex" aria-label="Primary Navigation">
+        <nav className="hidden items-center gap-1.5 lg:flex" aria-label="Primary Navigation">
           <NavLink
             to="/"
             end
             className={({ isActive }) =>
-              `text-sm font-semibold transition-colors ${
-                isActive ? 'text-[#0F294A]' : 'text-slate-600 hover:text-[#0F294A]'
+              `whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-[#1B365D] font-semibold text-[#FFFFFF]'
+                  : 'text-[#C6D4E3] hover:bg-[#1B365D]/70 hover:text-[#FFFFFF]'
               }`
             }
           >
             Home
           </NavLink>
 
-          <div className="relative">
+          <div className="relative" ref={sectionsMenuRef}>
             <button
               type="button"
               onClick={() => setSectionsOpen((prev) => !prev)}
               aria-expanded={sectionsOpen}
               aria-haspopup="true"
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-[#0F294A]"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium text-[#C6D4E3] transition-colors hover:bg-[#1B365D]/70 hover:text-[#FFFFFF]"
             >
-              <span>8 Support Sections</span>
+              <span>Support Areas</span>
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${sectionsOpen ? 'rotate-180' : ''}`}
+                className={`h-3.5 w-3.5 transition-transform ${sectionsOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
             </button>
 
             {sectionsOpen && (
               <div
-                className="ab-card absolute left-0 top-full mt-2 w-[540px] rounded-2xl p-3 shadow-xl"
+                className="ab-card absolute left-0 top-full mt-2 w-[520px] overflow-hidden rounded-lg text-[#172B3A] shadow-lg"
                 role="menu"
                 aria-label="User Support Sections"
               >
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="border-b border-[#E1E8ED] bg-[#F3F6F8] px-3.5 py-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#516170]">
+                    Specialized Support &amp; Wellness Modules
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-1 p-2">
                   {PLATFORM_CATEGORIES.map((category) => (
                     <Link
                       key={category.id}
                       to={category.route}
                       role="menuitem"
                       onClick={() => setSectionsOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-100"
+                      className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-[#F3F6F8]"
                     >
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${category.accentBg} ${category.accentText}`}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded ${category.accentBg} ${category.accentText}`}
                       >
                         <CategoryIcon name={category.iconName} className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-slate-900">
+                        <span className="block truncate text-sm font-semibold text-[#172B3A]">
                           {category.title}
                         </span>
-                        <span className="block truncate text-[11px] text-slate-500">
+                        <span className="block truncate text-[11px] text-[#637381]">
                           {category.group}
                         </span>
                       </span>
@@ -260,20 +292,23 @@ export function Navbar({ variant = 'landing' }) {
           <NavLink
             to="/knowledge-hub"
             className={({ isActive }) =>
-              `inline-flex items-center gap-1.5 text-sm font-semibold transition-colors ${
-                isActive ? 'text-[#0D7A73]' : 'text-slate-600 hover:text-[#0D7A73]'
+              `whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-[#1B365D] font-semibold text-[#FFFFFF]'
+                  : 'text-[#C6D4E3] hover:bg-[#1B365D]/70 hover:text-[#FFFFFF]'
               }`
             }
           >
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            <span>Knowledge Hub</span>
+            Knowledge Hub
           </NavLink>
 
           <NavLink
-            to="/patient"
+            to="/patient/dashboard"
             className={({ isActive }) =>
-              `text-sm font-semibold transition-colors ${
-                isActive ? 'text-[#0F294A]' : 'text-slate-600 hover:text-[#0F294A]'
+              `whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-[#1B365D] font-semibold text-[#FFFFFF]'
+                  : 'text-[#C6D4E3] hover:bg-[#1B365D]/70 hover:text-[#FFFFFF]'
               }`
             }
           >
@@ -281,10 +316,12 @@ export function Navbar({ variant = 'landing' }) {
           </NavLink>
 
           <NavLink
-            to="/staff"
+            to={staffDestination}
             className={({ isActive }) =>
-              `text-sm font-semibold transition-colors ${
-                isActive ? 'text-[#0F294A]' : 'text-slate-600 hover:text-[#0F294A]'
+              `whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-[#1B365D] font-semibold text-[#FFFFFF]'
+                  : 'text-[#C6D4E3] hover:bg-[#1B365D]/70 hover:text-[#FFFFFF]'
               }`
             }
           >
@@ -294,36 +331,43 @@ export function Navbar({ variant = 'landing' }) {
           <NavLink
             to="/accessibility"
             className={({ isActive }) =>
-              `text-sm font-semibold transition-colors ${
-                isActive ? 'text-[#0D7A73]' : 'text-slate-600 hover:text-[#0D7A73]'
+              `whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-[#1B365D] font-semibold text-[#FFFFFF]'
+                  : 'text-[#C6D4E3] hover:bg-[#1B365D]/70 hover:text-[#FFFFFF]'
               }`
             }
           >
-            Accessibility
+            Display Settings
           </NavLink>
         </nav>
 
         <div className="hidden items-center gap-2.5 lg:flex">
-          <Link
-            to="/accessibility"
-            state={{ from: location.pathname }}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
-          >
-            <SlidersHorizontal className="h-4 w-4 text-[#0D7A73]" aria-hidden="true" />
-            <span>Display Settings</span>
-          </Link>
-          <Link
-            to="/patient"
-            className="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[#0F294A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#173a66]"
-          >
-            Communication Bridge
-          </Link>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md border border-[#2C4F7B] bg-[#1B365D] px-3.5 py-1.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#245B85]"
+              aria-label="Sign out"
+            >
+              <LogOut className="h-4 w-4 text-[#159A96]" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="ab-btn-teal inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-4 py-1.5 text-sm font-semibold"
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              <span>Sign In</span>
+            </Link>
+          )}
         </div>
 
         <button
           type="button"
           onClick={() => setMobileMenuOpen((prev) => !prev)}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-800 lg:hidden"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#2C4F7B] bg-[#1B365D] text-[#FFFFFF] lg:hidden"
           aria-expanded={mobileMenuOpen}
           aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
         >
@@ -332,64 +376,76 @@ export function Navbar({ variant = 'landing' }) {
       </div>
 
       {mobileMenuOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
+        <div className="border-t border-[#284973] bg-[#142B4A] px-4 py-4 text-[#FFFFFF] lg:hidden">
           <nav className="space-y-4" aria-label="Mobile Navigation">
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1">
               <Link
                 to="/"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-base font-semibold text-slate-900 hover:bg-slate-100"
+                className="rounded-md px-3 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#1B365D]"
               >
                 Home
               </Link>
               <Link
                 to="/knowledge-hub"
                 onClick={() => setMobileMenuOpen(false)}
-                className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-base font-semibold text-[#0D7A73] hover:bg-teal-50"
+                className="rounded-md px-3 py-2 text-sm font-semibold text-[#DDF3F0] hover:bg-[#1B365D]"
               >
-                <BookOpen className="h-4 w-4" aria-hidden="true" />
-                <span>Knowledge Hub</span>
+                Knowledge Hub
               </Link>
               <Link
-                to="/patient"
+                to="/patient/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-base font-semibold text-slate-900 hover:bg-slate-100"
+                className="rounded-md px-3 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#1B365D]"
               >
-                Patient / Visitor Bridge
+                Patient Dashboard
               </Link>
               <Link
-                to="/staff"
+                to={staffDestination}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-base font-semibold text-slate-900 hover:bg-slate-100"
+                className="rounded-md px-3 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#1B365D]"
               >
                 Staff Dashboard
               </Link>
               <Link
                 to="/accessibility"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-base font-semibold text-[#0D7A73] hover:bg-teal-50"
+                className="rounded-md px-3 py-2 text-sm font-semibold text-[#C6D4E3] hover:bg-[#1B365D]"
               >
                 Accessibility Settings
               </Link>
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="mt-1 rounded-md border border-[#2C4F7B] bg-[#1B365D] px-3 py-2 text-left text-sm font-semibold text-[#DDF3F0] hover:bg-[#245B85]"
+                >
+                  Sign Out ({user?.email})
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="mt-1 rounded-md bg-[#159A96] px-3 py-2 text-sm font-semibold text-[#FFFFFF]"
+                >
+                  Sign in with Google
+                </Link>
+              )}
             </div>
 
-            <div className="border-t border-slate-200 pt-3">
-              <p className="px-3 text-xs font-bold uppercase tracking-wider text-slate-500">
-                User Support Sections
+            <div className="border-t border-[#284973] pt-3">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#B8C7D9]">
+                Support Areas
               </p>
-              <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <div className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-2">
                 {PLATFORM_CATEGORIES.map((category) => (
                   <Link
                     key={category.id}
                     to={category.route}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-[#E1E8ED] hover:bg-[#1B365D]"
                   >
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${category.accentBg} ${category.accentText}`}
-                    >
-                      <CategoryIcon name={category.iconName} className="h-4 w-4" />
-                    </span>
+                    <CategoryIcon name={category.iconName} className="h-4 w-4 text-[#159A96]" />
                     <span>{category.title}</span>
                   </Link>
                 ))}

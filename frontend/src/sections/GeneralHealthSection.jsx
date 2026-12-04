@@ -2,11 +2,8 @@ import { useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
-  ClipboardPlus,
-  Pill,
   Plus,
   ShieldAlert,
-  Stethoscope,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
 import { GENERAL_HEALTH_AI_CONTRACT } from '../services/ai/generalHealthAiService';
@@ -99,14 +96,14 @@ export function GeneralHealthSection() {
       {/* Important Non-Diagnostic Disclaimer */}
       <div
         role="note"
-        className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 text-sm text-slate-800"
+        className="flex items-start gap-3 border-l-2 border-[#159A96] bg-[#DDF3F0]/75 px-4 py-3.5 text-sm text-[#172B3A]"
       >
-        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#245B85]" aria-hidden="true" />
         <div>
-          <p className="font-bold text-[#0F294A]">
+          <p className="font-semibold text-[#0D6E6B]">
             General Health Information Only — Not a Confirmed Medical Diagnosis
           </p>
-          <p className="mt-1 leading-relaxed text-slate-700">
+          <p className="mt-0.5 leading-relaxed text-[#516170]">
             Symptom logs and general health references help you organize observations before speaking with a clinician. Never treat symptom notes as a confirmed diagnosis.
           </p>
         </div>
@@ -114,14 +111,13 @@ export function GeneralHealthSection() {
 
       {/* Common Health Concerns Categories */}
       <section aria-labelledby="common-concerns-heading" className="space-y-4">
-        <div className="flex items-center gap-2.5">
-          <Stethoscope className="h-5 w-5 text-emerald-700" aria-hidden="true" />
-          <h2 id="common-concerns-heading" className="text-xl font-bold text-[#0F294A]">
+        <div className="border-b border-[#E1E8ED] pb-2.5">
+          <h2 id="common-concerns-heading" className="text-lg font-semibold text-[#172B3A]">
             Common Health Concerns &amp; Basic Information
           </h2>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {COMMON_CONCERNS.map((item) => {
             const active = selectedConcern.id === item.id;
             return (
@@ -129,10 +125,10 @@ export function GeneralHealthSection() {
                 key={item.id}
                 type="button"
                 onClick={() => setSelectedConcern(item)}
-                className={`min-h-[54px] rounded-2xl border px-4 py-3 text-sm font-bold transition-colors ${
+                className={`min-h-[46px] rounded-md border px-3.5 py-2.5 text-sm font-semibold transition-colors ${
                   active
-                    ? 'border-[#0F294A] bg-[#0F294A] text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                    ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                    : 'border-[#E1E8ED] bg-[#FFFFFF] text-[#172B3A] hover:bg-[#E8EEF3]'
                 }`}
               >
                 {item.title}
@@ -141,16 +137,16 @@ export function GeneralHealthSection() {
           })}
         </div>
 
-        <article className="ab-card rounded-2xl p-6 shadow-xs">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+        <article className="ab-card rounded-lg p-5 sm:p-6">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#516170]">
             Basic Health Information
           </span>
-          <h3 className="mt-1 text-xl font-bold text-[#0F294A]">{selectedConcern.title}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700">
+          <h3 className="mt-1 text-lg font-semibold text-[#0D6E6B]">{selectedConcern.title}</h3>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#172B3A]">
             {selectedConcern.summary}
           </p>
-          <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-xs font-medium text-slate-800">
-            <strong className="font-bold text-[#0F294A]">General awareness:</strong>{' '}
+          <p className="mt-4 border-l-2 border-[#159A96] bg-[#DDF3F0]/50 px-3.5 py-2.5 text-xs leading-relaxed text-[#172B3A]">
+            <strong className="font-semibold text-[#0D6E6B]">General awareness:</strong>{' '}
             {selectedConcern.selfCare}
           </p>
         </article>
@@ -160,25 +156,22 @@ export function GeneralHealthSection() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <section
           aria-labelledby="symptom-record-heading"
-          className="ab-card rounded-2xl p-6 shadow-xs lg:col-span-7"
+          className="ab-card rounded-lg p-5 sm:p-6 lg:col-span-7"
         >
-          <div className="flex items-center gap-2.5">
-            <ClipboardPlus className="h-5 w-5 text-[#0D7A73]" aria-hidden="true" />
-            <h2 id="symptom-record-heading" className="text-lg font-bold text-[#0F294A]">
-              Symptom Recording
-            </h2>
-          </div>
+          <h2 id="symptom-record-heading" className="text-base font-semibold text-[#172B3A]">
+            Symptom Recording
+          </h2>
 
           <form onSubmit={handleLogSymptom} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label htmlFor="sym-cat" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="sym-cat" className="block text-xs font-semibold text-[#172B3A]">
                 Symptom Category
               </label>
               <select
                 id="sym-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+                className="ab-input mt-1 w-full rounded-md px-3 py-2 text-sm font-medium"
               >
                 {COMMON_CONCERNS.map((c) => (
                   <option key={c.id} value={c.title}>
@@ -189,14 +182,14 @@ export function GeneralHealthSection() {
             </div>
 
             <div>
-              <label htmlFor="sym-sev" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="sym-sev" className="block text-xs font-semibold text-[#172B3A]">
                 Severity
               </label>
               <select
                 id="sym-sev"
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900"
+                className="ab-input mt-1 w-full rounded-md px-3 py-2 text-sm font-medium"
               >
                 <option value="Mild">Mild</option>
                 <option value="Moderate">Moderate</option>
@@ -205,7 +198,7 @@ export function GeneralHealthSection() {
             </div>
 
             <div>
-              <label htmlFor="sym-notes" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="sym-notes" className="block text-xs font-semibold text-[#172B3A]">
                 Notes / Onset
               </label>
               <div className="mt-1 flex gap-2">
@@ -215,11 +208,11 @@ export function GeneralHealthSection() {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Started today..."
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+                  className="ab-input w-full rounded-md px-3 py-2 text-sm"
                 />
                 <button
                   type="submit"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#0D7A73] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0b655f]"
+                  className="ab-btn-primary inline-flex shrink-0 items-center gap-1 rounded-md px-3.5 py-2 text-xs"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   <span>Save</span>
@@ -228,20 +221,20 @@ export function GeneralHealthSection() {
             </div>
           </form>
 
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
             {symptomLogs.map((log) => (
               <div
                 key={log.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFFFF] px-4 py-3 text-sm"
               >
                 <div>
-                  <span className="font-bold text-[#0F294A]">{log.category}</span>
-                  <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-700">
+                  <span className="font-semibold text-[#0D6E6B]">{log.category}</span>
+                  <span className="ml-2 rounded bg-[#DDF3F0] px-2 py-0.5 text-xs font-medium text-[#0D6E6B]">
                     {log.severity}
                   </span>
-                  <p className="mt-0.5 text-xs text-slate-600">{log.notes}</p>
+                  <p className="mt-0.5 text-xs text-[#516170]">{log.notes}</p>
                 </div>
-                <span className="text-xs font-medium text-slate-500">{log.time}</span>
+                <span className="text-xs font-medium text-[#637381]">{log.time}</span>
               </div>
             ))}
           </div>
@@ -249,29 +242,30 @@ export function GeneralHealthSection() {
 
         {/* Medication Reminders & When to Seek Medical Attention */}
         <div className="space-y-6 lg:col-span-5">
-          <section className="ab-card rounded-2xl p-6 shadow-xs">
-            <div className="flex items-center gap-2.5">
-              <Pill className="h-5 w-5 text-[#0F294A]" aria-hidden="true" />
-              <h2 className="text-base font-bold text-[#0F294A]">Medication Reminders</h2>
-            </div>
-            <ul className="mt-4 space-y-2">
+          <section className="ab-card rounded-lg p-5 sm:p-6">
+            <h2 className="text-base font-semibold text-[#172B3A]">Medication Reminders</h2>
+            <ul className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
               {medReminders.map((rem) => (
                 <li key={rem.id}>
                   <button
                     type="button"
                     onClick={() => toggleReminder(rem.id)}
-                    className={`flex w-full items-center justify-between rounded-xl border p-3 text-left ${
-                      rem.done ? 'border-teal-200 bg-teal-50/60' : 'border-slate-200 bg-white'
+                    className={`flex w-full items-center justify-between px-3.5 py-3 text-left transition-colors ${
+                      rem.done ? 'bg-[#DDF3F0]/60' : 'bg-[#FFFFFF] hover:bg-[#F3F6F8]'
                     }`}
                   >
                     <div>
-                      <span className="text-xs font-bold text-[#0284C7]">{rem.time}</span>
-                      <p className={`text-sm font-medium ${rem.done ? 'line-through text-slate-500' : 'text-slate-900'}`}>
+                      <span className="text-xs font-semibold text-[#245B85]">{rem.time}</span>
+                      <p
+                        className={`text-sm font-medium ${
+                          rem.done ? 'line-through text-[#516170]' : 'text-[#172B3A]'
+                        }`}
+                      >
                         {rem.label}
                       </p>
                     </div>
                     <CheckCircle2
-                      className={`h-4 w-4 shrink-0 ${rem.done ? 'text-[#0D7A73]' : 'text-slate-300'}`}
+                      className={`h-4 w-4 shrink-0 ${rem.done ? 'text-[#245B85]' : 'text-[#CBD6DF]'}`}
                       aria-hidden="true"
                     />
                   </button>
@@ -280,14 +274,14 @@ export function GeneralHealthSection() {
             </ul>
           </section>
 
-          <section className="rounded-2xl border border-amber-300 bg-amber-50/70 p-6 shadow-xs">
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-5 w-5 text-amber-800" aria-hidden="true" />
-              <h2 className="text-base font-bold text-[#0F294A]">
+          <section className="rounded-lg border border-[#E6CFA0] border-l-4 border-l-[#8A5300] bg-[#FEF6E6] p-5 sm:p-6">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-[#8A5300]" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-[#172B3A]">
                 When to Seek Medical Attention
               </h2>
             </div>
-            <ul className="mt-3 space-y-2 text-xs font-medium leading-relaxed text-slate-800">
+            <ul className="mt-3 space-y-1.5 text-xs font-medium leading-relaxed text-[#516170]">
               <li>• Difficulty breathing, persistent chest pain, or confusion</li>
               <li>• High fever that persists or worsens rapidly</li>
               <li>• Severe headache, stiff neck, or inability to keep fluids down</li>

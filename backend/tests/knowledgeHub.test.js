@@ -13,8 +13,12 @@ process.env.DATA_FILE_PATH = TEST_REQUESTS_FILE;
 process.env.KNOWLEDGE_DATA_FILE_PATH = TEST_KNOWLEDGE_FILE;
 process.env.RATE_LIMIT_MAX = '1000';
 process.env.AI_RATE_LIMIT_MAX = '1000';
+process.env.SUPABASE_URL = '';
+process.env.SUPABASE_SERVICE_ROLE_KEY = '';
+process.env.SUPABASE_SECRET_KEY = '';
 
 const { app } = require('../src/app');
+const authService = require('../src/services/authService');
 const groqAiService = require('../src/services/groqAiService');
 const { initStore, resetSession } = require('../src/services/requestService');
 const {
@@ -444,53 +448,88 @@ describe('Accessibility Bridge — Knowledge Hub & Existing Backend Regression S
   });
 
   it('20. Preserves all existing backend endpoints (/api/health, /api/options, /api/requests)', async () => {
-    await resetSession();
-
-    const health = await api('/api/health');
-    assert.equal(health.status, 200);
-    assert.equal(health.body.status, 'ok');
-
-    const options = await api('/api/options');
-    assert.equal(options.status, 200);
-    assert.equal(options.body.data.communicationOptions.length, 8);
-
-    const reqList = await api('/api/requests');
-    assert.equal(reqList.status, 200);
-    assert.equal(reqList.body.data.requests[0].id, 'REQ-1042');
-
-    const created = await api('/api/requests', {
-      method: 'POST',
-      body: JSON.stringify({
-        selectedPictograms: ['need-water'],
-        customMessage: 'At waiting bay 1',
-        language: 'en',
-      }),
+    const verifyStub = mock.method(authService, 'verifyAccessToken', async (token) => {
+      if (token === 'patient-token') {
+        return {
+          id: '11111111-1111-4111-8111-111111111111',
+          email: 'sharayuankolekar765@gmail.com',
+          email_confirmed_at: '2026-01-01T00:00:00Z',
+          user_metadata: { full_name: 'Patient Demo' },
+        };
+      }
+      if (token === 'staff-token') {
+        return {
+          id: '22222222-2222-4222-8222-222222222222',
+          email: 'shravyanaik1832@gmail.com',
+          email_confirmed_at: '2026-01-01T00:00:00Z',
+          user_metadata: { full_name: 'Staff Demo' },
+        };
+      }
+      throw new AppError('Invalid token', 401, 'INVALID_AUTH_TOKEN');
     });
-    assert.equal(created.status, 201);
-    assert.equal(created.body.data.request.id, 'REQ-1043');
 
-    const responded = await api('/api/requests/REQ-1043/respond', {
-      method: 'PATCH',
-      body: JSON.stringify({ staffResponse: 'Water is on the way.' }),
-    });
-    assert.equal(responded.status, 200);
-    assert.equal(responded.body.data.request.status, 'responded');
-
-    const existingAiStub = mock.method(groqAiService, 'simplifyText', async ({ text }) => ({
-      simplifiedText: `1. ${text}`,
-      language: 'en',
-      source: 'backend-ai',
-      model: 'mock-groq-model',
-    }));
     try {
-      const existingAi = await api('/api/ai/simplify', {
-        method: 'POST',
-        body: JSON.stringify({ text: 'Please go to counter 2.' }),
+      await resetSession({
+        id: '22222222-2222-4222-8222-222222222222',
+        role: 'staff',
       });
-      assert.equal(existingAi.status, 200);
-      assert.equal(existingAi.body.simplifiedText, '1. Please go to counter 2.');
+
+      const health = await api('/api/health');
+      assert.equal(health.status, 200);
+      assert.equal(health.body.status, 'ok');
+
+      const options = await api('/api/options');
+      assert.equal(options.status, 200);
+      assert.equal(options.body.data.communicationOptions.length, 8);
+
+      // Unauthenticated requests to protected communication endpoints must be rejected
+      const unauthList = await api('/api/requests');
+      assert.equal(unauthList.status, 401);
+
+      const staffList = await api('/api/requests', {
+        headers: { Authorization: 'Bearer staff-token' },
+      });
+      assert.equal(staffList.status, 200);
+      assert.equal(staffList.body.data.requests[0].id, 'REQ-1042');
+
+      const created = await api('/api/requests', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer patient-token' },
+        body: JSON.stringify({
+          selectedPictograms: ['need-water'],
+          customMessage: 'At waiting bay 1',
+          language: 'en',
+        }),
+      });
+      assert.equal(created.status, 201);
+      assert.equal(created.body.data.request.id, 'REQ-1043');
+
+      const responded = await api('/api/requests/REQ-1043/respond', {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer staff-token' },
+        body: JSON.stringify({ staffResponse: 'Water is on the way.' }),
+      });
+      assert.equal(responded.status, 200);
+      assert.equal(responded.body.data.request.status, 'responded');
+
+      const existingAiStub = mock.method(groqAiService, 'simplifyText', async ({ text }) => ({
+        simplifiedText: `1. ${text}`,
+        language: 'en',
+        source: 'backend-ai',
+        model: 'mock-groq-model',
+      }));
+      try {
+        const existingAi = await api('/api/ai/simplify', {
+          method: 'POST',
+          body: JSON.stringify({ text: 'Please go to counter 2.' }),
+        });
+        assert.equal(existingAi.status, 200);
+        assert.equal(existingAi.body.simplifiedText, '1. Please go to counter 2.');
+      } finally {
+        existingAiStub.mock.restore();
+      }
     } finally {
-      existingAiStub.mock.restore();
+      verifyStub.mock.restore();
     }
   });
 });

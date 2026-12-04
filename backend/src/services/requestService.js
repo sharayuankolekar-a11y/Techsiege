@@ -6,6 +6,7 @@ const {
 } = require('../config/constants');
 const { env } = require('../config/env');
 const { emitEvent } = require('../config/socket');
+const { getSupabaseAdmin } = require('../config/supabase');
 const { AppError } = require('../utils/appError');
 const { formatDisplayTime, sanitizeText } = require('../utils/sanitize');
 
@@ -17,12 +18,119 @@ let state = {
   requests: [],
 };
 
-// Serialize disk writes so concurrent API calls never interleave writes
+// Serialize disk writes for isolated test-suite storage
 let writeQueue = Promise.resolve();
+
+function formatDisplayTimestamp(isoString, fallbackLabel = '') {
+  if (!isoString) return fallbackLabel || formatDisplayTime();
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) {
+    return fallbackLabel || formatDisplayTime();
+  }
+  return parsed.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function handleSupabaseError(err, actionLabel) {
+  const code = err?.code || '';
+  const msg = err?.message || 'Unknown Supabase error';
+  if (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    /relation ".*" does not exist/i.test(msg) ||
+    /could not find the table/i.test(msg)
+  ) {
+    throw new AppError(
+      'Supabase database tables are not created yet. Run supabase/migrations/001_initial_schema_and_rls.sql in your Supabase SQL Editor.',
+      503,
+      'DATABASE_SCHEMA_MISSING'
+    );
+  }
+  if (code === '42501' || /permission denied/i.test(msg)) {
+    throw new AppError(
+      `Supabase database permission error during ${actionLabel} (${msg}). Run supabase/migrations/002_grant_table_privileges.sql in your Supabase SQL Editor.`,
+      503,
+      'DATABASE_PERMISSION_DENIED'
+    );
+  }
+  throw new AppError(
+    `Database error during ${actionLabel} (${code || 'DB_ERROR'}): ${msg}`,
+    500,
+    'DATABASE_ERROR'
+  );
+}
+
+function ensureSupabaseOrTestMode() {
+  if (!env.supabaseConfigured && !env.isTest) {
+    throw new AppError(
+      'Supabase database is not configured on the backend server. Configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in backend/.env.',
+      503,
+      'SUPABASE_NOT_CONFIGURED'
+    );
+  }
+}
+
+function assertAuthorizedActor(actor) {
+  if (!actor || !actor.id || !['patient', 'staff'].includes(actor.role)) {
+    throw new AppError(
+      'Authentication required. Please sign in with an authorised Google account.',
+      401,
+      'AUTH_REQUIRED'
+    );
+  }
+}
+
+function assertCanAccessRequest(request, actor) {
+  assertAuthorizedActor(actor);
+  if (actor.role === 'staff') {
+    return;
+  }
+  if (request.patientId !== actor.id) {
+    throw new AppError(
+      'Access denied. Patients can only access their own communication requests.',
+      403,
+      'FORBIDDEN_OWNERSHIP'
+    );
+  }
+}
+
+function mapDbRowToRequest(row) {
+  return {
+    id: row.id,
+    patientId: row.patient_id,
+    message: row.message,
+    customMessage: row.custom_message || '',
+    selectedPictograms: Array.isArray(row.selected_pictograms)
+      ? row.selected_pictograms
+      : [],
+    category: row.category || 'General Assistance',
+    language: row.language || 'en',
+    createdAt: row.is_demo_sample
+      ? 'Sample'
+      : formatDisplayTimestamp(row.created_at),
+    createdAtIso: row.created_at,
+    deliveryStage: row.delivery_stage || 'waiting',
+    status: row.status || 'pending',
+    staffResponse: row.staff_response || '',
+    respondedBy: row.responded_by || null,
+    respondedAt: row.responded_at ? formatDisplayTimestamp(row.responded_at) : null,
+    respondedAtIso: row.responded_at || null,
+    patientFeedback: row.patient_feedback || null,
+    confirmationMessage: row.confirmation_message || '',
+    simplifiedExplanation: row.simplified_explanation || '',
+    explanationSource: row.explanation_source || '',
+    clarificationNote: row.clarification_note || '',
+    isDemoSample: Boolean(row.is_demo_sample),
+  };
+}
 
 function cloneInitialRequests() {
   return INITIAL_DEMO_REQUESTS.map((item) => ({
     ...item,
+    patientId: item.patientId || null,
+    respondedBy: item.respondedBy || null,
     selectedPictograms: (item.selectedPictograms || []).map((pic) => ({ ...pic })),
   }));
 }
@@ -63,6 +171,15 @@ async function persistToDisk() {
 }
 
 async function initStore() {
+  if (env.supabaseConfigured) {
+    state.initialized = true;
+    return;
+  }
+
+  if (!env.isTest) {
+    return;
+  }
+
   if (state.initialized) {
     return;
   }
@@ -81,7 +198,7 @@ async function initStore() {
   } catch (err) {
     if (err.code !== 'ENOENT') {
       console.warn(
-        `[RequestStore] Could not read existing store (${err.message}). Re-seeding initial demo data.`
+        `[RequestStore] Could not read test store (${err.message}). Re-seeding test data.`
       );
     }
   }
@@ -93,6 +210,7 @@ async function initStore() {
 }
 
 async function ensureInitialized() {
+  ensureSupabaseOrTestMode();
   if (!state.initialized) {
     await initStore();
   }
@@ -175,10 +293,8 @@ function computeStats(requestsList) {
   return { total, pending, responded };
 }
 
-async function listRequests({ status = 'all', category, search } = {}) {
-  await ensureInitialized();
-
-  let filtered = state.requests;
+function applyListFilters(requestsList, { status = 'all', category, search } = {}) {
+  let filtered = requestsList;
 
   if (status === 'pending' || status === 'responded') {
     filtered = filtered.filter((item) => item.status === status);
@@ -201,22 +317,92 @@ async function listRequests({ status = 'all', category, search } = {}) {
     );
   }
 
+  return filtered;
+}
+
+async function listRequests({ status = 'all', category, search } = {}, actor) {
+  assertAuthorizedActor(actor);
+  await ensureInitialized();
+
+  if (env.supabaseConfigured) {
+    const supabase = getSupabaseAdmin();
+    let query = supabase
+      .from('communication_requests')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (actor.role === 'patient') {
+      query = query.eq('patient_id', actor.id);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      handleSupabaseError(error, 'listing communication requests');
+    }
+
+    const mapped = (data || []).map(mapDbRowToRequest);
+    const filtered = applyListFilters(mapped, { status, category, search });
+    return {
+      requests: filtered,
+      stats: computeStats(mapped),
+    };
+  }
+
+  const scoped =
+    actor.role === 'staff'
+      ? state.requests
+      : state.requests.filter((item) => item.patientId === actor.id);
+
   return {
-    requests: filtered,
-    stats: computeStats(state.requests),
+    requests: applyListFilters(scoped, { status, category, search }),
+    stats: computeStats(scoped),
   };
 }
 
-async function getRequestById(id) {
+async function getRequestById(id, actor) {
+  assertAuthorizedActor(actor);
   await ensureInitialized();
+
+  if (env.supabaseConfigured) {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('communication_requests')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (error) {
+      handleSupabaseError(error, 'fetching request');
+    }
+    if (!data) {
+      throw new AppError(`Request "${id}" was not found.`, 404, 'REQUEST_NOT_FOUND');
+    }
+
+    const mapped = mapDbRowToRequest(data);
+    assertCanAccessRequest(mapped, actor);
+    return mapped;
+  }
+
   const request = state.requests.find((item) => item.id === id);
   if (!request) {
     throw new AppError(`Request "${id}" was not found.`, 404, 'REQUEST_NOT_FOUND');
   }
+  assertCanAccessRequest(request, actor);
   return request;
 }
 
-async function createRequest({ selectedPictograms = [], customMessage = '', language = 'en' }) {
+async function createRequest(
+  { selectedPictograms = [], customMessage = '', language = 'en' },
+  actor
+) {
+  assertAuthorizedActor(actor);
+  if (actor.role !== 'patient') {
+    throw new AppError(
+      'Only authorised patient accounts can create patient communication requests.',
+      403,
+      'FORBIDDEN_ROLE'
+    );
+  }
   await ensureInitialized();
 
   const normalizedPictograms = normalizeSelectedPictograms(selectedPictograms);
@@ -235,21 +421,59 @@ async function createRequest({ selectedPictograms = [], customMessage = '', lang
     );
   }
 
+  const message = combinedParts.join(' ');
+  const category = inferCategory(normalizedPictograms, sanitizedCustom);
+
+  if (env.supabaseConfigured) {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('communication_requests')
+      .insert({
+        patient_id: actor.id,
+        message,
+        custom_message: sanitizedCustom,
+        selected_pictograms: normalizedPictograms,
+        category,
+        language,
+        delivery_stage: 'waiting',
+        status: 'pending',
+        staff_response: '',
+        patient_feedback: null,
+        confirmation_message: '',
+        simplified_explanation: '',
+        explanation_source: '',
+        clarification_note: '',
+        is_demo_sample: false,
+      })
+      .select('*')
+      .single();
+
+    if (error) {
+      handleSupabaseError(error, 'creating request');
+    }
+
+    const created = mapDbRowToRequest(data);
+    emitEvent('request:created', { request: created }, created.patientId);
+    return created;
+  }
+
   const id = `REQ-${state.nextCounter}`;
   state.nextCounter += 1;
 
   const newRequest = {
     id,
-    message: combinedParts.join(' '),
+    patientId: actor.id,
+    message,
     customMessage: sanitizedCustom,
     selectedPictograms: normalizedPictograms,
-    category: inferCategory(normalizedPictograms, sanitizedCustom),
+    category,
     language,
     createdAt: formatDisplayTime(),
     createdAtIso: new Date().toISOString(),
     status: 'pending',
     deliveryStage: 'waiting',
     staffResponse: '',
+    respondedBy: null,
     respondedAt: null,
     patientFeedback: null,
     confirmationMessage: '',
@@ -262,20 +486,58 @@ async function createRequest({ selectedPictograms = [], customMessage = '', lang
   state.requests = [newRequest, ...state.requests];
   await persistToDisk();
 
-  emitEvent('request:created', { request: newRequest, stats: computeStats(state.requests) });
+  emitEvent('request:created', { request: newRequest, stats: computeStats(state.requests) }, newRequest.patientId);
   return newRequest;
 }
 
-async function respondToRequest(id, { staffResponse }) {
-  await ensureInitialized();
-  const index = state.requests.findIndex((item) => item.id === id);
-  if (index === -1) {
-    throw new AppError(`Request "${id}" was not found.`, 404, 'REQUEST_NOT_FOUND');
+async function respondToRequest(id, { staffResponse }, actor) {
+  assertAuthorizedActor(actor);
+  if (actor.role !== 'staff') {
+    throw new AppError(
+      'Only authorised staff accounts can respond to patient requests.',
+      403,
+      'FORBIDDEN_ROLE'
+    );
   }
+  await ensureInitialized();
 
   const sanitizedResponse = sanitizeText(staffResponse, 1000);
   if (!sanitizedResponse) {
     throw new AppError('Staff response cannot be empty.', 400, 'EMPTY_RESPONSE');
+  }
+
+  if (env.supabaseConfigured) {
+    await getRequestById(id, actor);
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('communication_requests')
+      .update({
+        status: 'responded',
+        delivery_stage: 'received',
+        staff_response: sanitizedResponse,
+        responded_by: actor.id,
+        responded_at: new Date().toISOString(),
+        patient_feedback: null,
+        confirmation_message: '',
+        simplified_explanation: '',
+        explanation_source: '',
+      })
+      .eq('id', id)
+      .select('*')
+      .single();
+
+    if (error) {
+      handleSupabaseError(error, 'saving staff response');
+    }
+
+    const updated = mapDbRowToRequest(data);
+    emitEvent('request:updated', { request: updated }, updated.patientId);
+    return updated;
+  }
+
+  const index = state.requests.findIndex((item) => item.id === id);
+  if (index === -1) {
+    throw new AppError(`Request "${id}" was not found.`, 404, 'REQUEST_NOT_FOUND');
   }
 
   const updated = {
@@ -283,6 +545,7 @@ async function respondToRequest(id, { staffResponse }) {
     status: 'responded',
     deliveryStage: 'received',
     staffResponse: sanitizedResponse,
+    respondedBy: actor.id,
     respondedAt: formatDisplayTime(),
     respondedAtIso: new Date().toISOString(),
     patientFeedback: null,
@@ -294,18 +557,21 @@ async function respondToRequest(id, { staffResponse }) {
   state.requests[index] = updated;
   await persistToDisk();
 
-  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) });
+  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) }, updated.patientId);
   return updated;
 }
 
-async function confirmUnderstanding(id) {
-  await ensureInitialized();
-  const index = state.requests.findIndex((item) => item.id === id);
-  if (index === -1) {
-    throw new AppError(`Request "${id}" was not found.`, 404, 'REQUEST_NOT_FOUND');
+async function confirmUnderstanding(id, actor) {
+  assertAuthorizedActor(actor);
+  if (actor.role !== 'patient') {
+    throw new AppError(
+      'Only the owning patient can confirm understanding.',
+      403,
+      'FORBIDDEN_ROLE'
+    );
   }
 
-  const existing = state.requests[index];
+  const existing = await getRequestById(id, actor);
   if (!existing.staffResponse) {
     throw new AppError(
       'Cannot confirm understanding before staff has sent a response.',
@@ -314,24 +580,52 @@ async function confirmUnderstanding(id) {
     );
   }
 
+  const confirmationMessage = buildConfirmationMessage(existing.staffResponse);
+
+  if (env.supabaseConfigured) {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('communication_requests')
+      .update({
+        patient_feedback: 'understood',
+        confirmation_message: confirmationMessage,
+      })
+      .eq('id', id)
+      .eq('patient_id', actor.id)
+      .select('*')
+      .single();
+
+    if (error) {
+      handleSupabaseError(error, 'confirming patient understanding');
+    }
+
+    const updated = mapDbRowToRequest(data);
+    emitEvent('request:updated', { request: updated }, updated.patientId);
+    return updated;
+  }
+
+  const index = state.requests.findIndex((item) => item.id === id);
   const updated = {
-    ...existing,
+    ...state.requests[index],
     patientFeedback: 'understood',
-    confirmationMessage: buildConfirmationMessage(existing.staffResponse),
+    confirmationMessage,
   };
 
   state.requests[index] = updated;
   await persistToDisk();
 
-  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) });
+  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) }, updated.patientId);
   return updated;
 }
 
-async function submitClarification(id, { clarificationNote }) {
-  await ensureInitialized();
-  const index = state.requests.findIndex((item) => item.id === id);
-  if (index === -1) {
-    throw new AppError(`Request "${id}" was not found.`, 404, 'REQUEST_NOT_FOUND');
+async function submitClarification(id, { clarificationNote }, actor) {
+  assertAuthorizedActor(actor);
+  if (actor.role !== 'patient') {
+    throw new AppError(
+      'Only the owning patient can submit a clarification.',
+      403,
+      'FORBIDDEN_ROLE'
+    );
   }
 
   const sanitizedNote = sanitizeText(clarificationNote, 500);
@@ -339,10 +633,39 @@ async function submitClarification(id, { clarificationNote }) {
     throw new AppError('Clarification note cannot be empty.', 400, 'EMPTY_CLARIFICATION');
   }
 
-  const existing = state.requests[index];
+  const existing = await getRequestById(id, actor);
+  const nextMessage = `${existing.message} — Clarification: ${sanitizedNote}`;
+
+  if (env.supabaseConfigured) {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('communication_requests')
+      .update({
+        message: nextMessage,
+        clarification_note: sanitizedNote,
+        status: 'pending',
+        delivery_stage: 'waiting',
+        patient_feedback: 'clarification_requested',
+        confirmation_message: '',
+      })
+      .eq('id', id)
+      .eq('patient_id', actor.id)
+      .select('*')
+      .single();
+
+    if (error) {
+      handleSupabaseError(error, 'submitting clarification');
+    }
+
+    const updated = mapDbRowToRequest(data);
+    emitEvent('request:updated', { request: updated }, updated.patientId);
+    return updated;
+  }
+
+  const index = state.requests.findIndex((item) => item.id === id);
   const updated = {
-    ...existing,
-    message: `${existing.message} — Clarification: ${sanitizedNote}`,
+    ...state.requests[index],
+    message: nextMessage,
     clarificationNote: sanitizedNote,
     status: 'pending',
     deliveryStage: 'waiting',
@@ -353,45 +676,149 @@ async function submitClarification(id, { clarificationNote }) {
   state.requests[index] = updated;
   await persistToDisk();
 
-  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) });
+  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) }, updated.patientId);
   return updated;
 }
 
-async function saveSimplifiedExplanation(id, { simplifiedExplanation, explanationSource = 'backend-ai' }) {
-  await ensureInitialized();
-  const index = state.requests.findIndex((item) => item.id === id);
-  if (index === -1) {
-    throw new AppError(`Request "${id}" was not found.`, 404, 'REQUEST_NOT_FOUND');
+async function saveSimplifiedExplanation(
+  id,
+  { simplifiedExplanation, explanationSource = 'backend-ai' },
+  actor
+) {
+  assertAuthorizedActor(actor);
+  await getRequestById(id, actor);
+  const cleanExplanation = sanitizeText(simplifiedExplanation, 2000);
+
+  if (env.supabaseConfigured) {
+    const supabase = getSupabaseAdmin();
+    let query = supabase
+      .from('communication_requests')
+      .update({
+        simplified_explanation: cleanExplanation,
+        explanation_source: explanationSource,
+      })
+      .eq('id', id);
+
+    if (actor.role === 'patient') {
+      query = query.eq('patient_id', actor.id);
+    }
+
+    const { data, error } = await query.select('*').single();
+    if (error) {
+      handleSupabaseError(error, 'saving simplified explanation');
+    }
+
+    const updated = mapDbRowToRequest(data);
+    emitEvent('request:updated', { request: updated }, updated.patientId);
+    return updated;
   }
 
+  const index = state.requests.findIndex((item) => item.id === id);
   const updated = {
     ...state.requests[index],
-    simplifiedExplanation: sanitizeText(simplifiedExplanation, 2000),
+    simplifiedExplanation: cleanExplanation,
     explanationSource,
   };
 
   state.requests[index] = updated;
   await persistToDisk();
 
-  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) });
+  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) }, updated.patientId);
   return updated;
 }
 
-async function deleteRequest(id) {
-  await ensureInitialized();
-  const index = state.requests.findIndex((item) => item.id === id);
-  if (index === -1) {
-    throw new AppError(`Request "${id}" was not found.`, 404, 'REQUEST_NOT_FOUND');
+async function deleteRequest(id, actor) {
+  assertAuthorizedActor(actor);
+  if (actor.role !== 'patient') {
+    throw new AppError(
+      'Only the owning patient can delete their communication request.',
+      403,
+      'FORBIDDEN_ROLE'
+    );
+  }
+  const existing = await getRequestById(id, actor);
+
+  if (env.supabaseConfigured) {
+    const supabase = getSupabaseAdmin();
+    const { error } = await supabase
+      .from('communication_requests')
+      .delete()
+      .eq('id', id)
+      .eq('patient_id', actor.id);
+    if (error) {
+      handleSupabaseError(error, 'deleting request');
+    }
+
+    emitEvent('request:deleted', { id: existing.id }, existing.patientId);
+    return existing;
   }
 
+  const index = state.requests.findIndex((item) => item.id === id);
   const [removed] = state.requests.splice(index, 1);
   await persistToDisk();
 
-  emitEvent('request:deleted', { id: removed.id, stats: computeStats(state.requests) });
+  emitEvent('request:deleted', { id: removed.id, stats: computeStats(state.requests) }, removed.patientId);
   return removed;
 }
 
-async function resetSession() {
+async function resetSession(actor) {
+  assertAuthorizedActor(actor);
+  if (actor.role !== 'staff') {
+    throw new AppError(
+      'Only authorised staff accounts can reset the demo session.',
+      403,
+      'FORBIDDEN_ROLE'
+    );
+  }
+  await ensureInitialized();
+
+  if (env.supabaseConfigured) {
+    const supabase = getSupabaseAdmin();
+    // Preserve genuine user requests; only refresh demo sample rows safely.
+    const { error: delErr } = await supabase
+      .from('communication_requests')
+      .delete()
+      .eq('is_demo_sample', true);
+    if (delErr) {
+      handleSupabaseError(delErr, 'resetting demo samples');
+    }
+
+    const { data: patientProfile } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('email', env.authorizedPatientEmail)
+      .maybeSingle();
+
+    if (patientProfile?.id && INITIAL_DEMO_REQUESTS[0]) {
+      const sample = INITIAL_DEMO_REQUESTS[0];
+      await supabase.from('communication_requests').upsert(
+        {
+          id: sample.id,
+          patient_id: patientProfile.id,
+          message: sample.message,
+          custom_message: sample.customMessage || '',
+          selected_pictograms: sample.selectedPictograms || [],
+          category: sample.category || 'Registration',
+          language: sample.language || 'en',
+          delivery_stage: 'waiting',
+          status: 'pending',
+          staff_response: '',
+          patient_feedback: null,
+          confirmation_message: '',
+          simplified_explanation: '',
+          explanation_source: '',
+          clarification_note: '',
+          is_demo_sample: true,
+        },
+        { onConflict: 'id' }
+      );
+    }
+
+    const result = await listRequests({}, actor);
+    emitEvent('session:reset', result);
+    return result;
+  }
+
   state.requests = cloneInitialRequests();
   state.nextCounter = computeNextCounter(state.requests);
   state.initialized = true;
@@ -403,9 +830,18 @@ async function resetSession() {
 }
 
 function getStorageInfo() {
+  if (env.supabaseConfigured) {
+    return {
+      type: 'supabase-postgres',
+      filePath: null,
+      initialized: true,
+      requestCount: null,
+    };
+  }
+
   return {
-    type: 'json-file',
-    filePath: env.dataFilePath,
+    type: env.isTest ? 'json-file-test' : 'unconfigured',
+    filePath: env.isTest ? env.dataFilePath : null,
     initialized: state.initialized,
     requestCount: state.requests.length,
   };

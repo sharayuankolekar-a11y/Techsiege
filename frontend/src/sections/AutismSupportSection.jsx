@@ -1,16 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CalendarClock,
   CheckCircle2,
   Eye,
-  HeartHandshake,
   Info,
-  MessageSquare,
-  Sliders,
-  Smile,
   Sparkles,
-  Users,
   Volume2,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
@@ -129,36 +123,35 @@ export function AutismSupportSection() {
       {/* Important Spectrum Notice */}
       <div
         role="note"
-        className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 text-sm text-slate-800"
+        className="flex items-start gap-3 border-l-2 border-[#159A96] bg-[#DDF3F0]/75 px-4 py-3 text-sm text-[#172B3A]"
       >
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-700" aria-hidden="true" />
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#245B85]" aria-hidden="true" />
         <div>
-          <p className="font-bold text-[#0F294A]">
+          <p className="font-semibold text-[#0D6E6B]">
             Autism Is a Spectrum — Individual Needs Vary Widely
           </p>
-          <p className="mt-1 leading-relaxed text-slate-700">
+          <p className="mt-0.5 leading-relaxed text-[#516170]">
             The support tools and experience guides below reflect common preferences shared by many autistic people. They are not universal traits and are never used to diagnose autism or label individuals.
           </p>
         </div>
       </div>
 
       {/* Core Support Categories Grid */}
-      <section aria-labelledby="autism-tools-heading" className="space-y-6">
-        <h2 id="autism-tools-heading" className="text-xl font-bold text-[#0F294A]">
-          Support Categories &amp; Interactive Preferences
-        </h2>
+      <section aria-labelledby="autism-tools-heading" className="space-y-5">
+        <div className="border-b border-[#E1E8ED] pb-2.5">
+          <h2 id="autism-tools-heading" className="text-lg font-semibold text-[#172B3A]">
+            Support Categories &amp; Interactive Preferences
+          </h2>
+        </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* 1. Communication Support */}
-          <article className="ab-card rounded-2xl p-6 shadow-xs">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
-                <MessageSquare className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">Communication Support</h3>
-                <p className="text-xs text-slate-500">Tap a calm visual phrase card to display clearly</p>
-              </div>
+          <article className="ab-card rounded-lg p-5 sm:p-6">
+            <div>
+              <h3 className="text-base font-semibold text-[#172B3A]">Communication Support</h3>
+              <p className="mt-0.5 text-xs text-[#516170]">
+                Tap a calm visual phrase card to display clearly
+              </p>
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -169,10 +162,10 @@ export function AutismSupportSection() {
                     key={phrase}
                     type="button"
                     onClick={() => setSelectedMessage(phrase)}
-                    className={`min-h-[48px] rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+                    className={`min-h-[44px] rounded-md border px-3 py-2 text-left text-sm font-medium transition-colors ${
                       active
-                        ? 'border-[#0F294A] bg-[#0F294A] text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+                        ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                        : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                     }`}
                   >
                     {phrase}
@@ -184,102 +177,108 @@ export function AutismSupportSection() {
             {selectedMessage && (
               <div
                 aria-live="polite"
-                className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-base font-semibold text-[#0F294A]"
+                className="mt-4 border-l-2 border-[#159A96] bg-[#DDF3F0] px-3.5 py-2.5 text-sm font-medium text-[#0D6E6B]"
               >
-                Selected message: “{selectedMessage}”
+                <span className="text-xs font-semibold uppercase tracking-wide text-[#516170]">
+                  Selected message
+                </span>
+                <p className="mt-0.5 text-base font-semibold text-[#172B3A]">
+                  “{selectedMessage}”
+                </p>
               </div>
             )}
           </article>
 
           {/* 2. Sensory Preferences & 6. Personalized Accessibility */}
-          <article className="ab-card rounded-2xl p-6 shadow-xs">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-[#0D7A73]">
-                <Sliders className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">
-                  Sensory &amp; Accessibility Preferences
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Adjust live environment settings across the platform
-                </p>
-              </div>
+          <article className="ab-card rounded-lg p-5 sm:p-6">
+            <div>
+              <h3 className="text-base font-semibold text-[#172B3A]">
+                Sensory &amp; Accessibility Preferences
+              </h3>
+              <p className="mt-0.5 text-xs text-[#516170]">
+                Adjust live environment settings across the platform
+              </p>
             </div>
 
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <div className="mt-4 divide-y divide-[#E1E8ED] border-y border-[#E1E8ED]">
+              <div className="flex items-center justify-between gap-3 py-3">
                 <div className="flex items-center gap-2.5">
-                  <Sparkles className="h-4 w-4 text-indigo-700" aria-hidden="true" />
-                  <span className="text-sm font-semibold text-slate-800">Reduce Motion &amp; Animations</span>
+                  <Sparkles className="h-4 w-4 text-[#245B85]" aria-hidden="true" />
+                  <span className="text-sm font-medium text-[#172B3A]">
+                    Reduce Motion &amp; Animations
+                  </span>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={reducedMotion}
                   onClick={() => setReducedMotion((v) => !v)}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                     reducedMotion
-                      ? 'bg-[#0F294A] text-white'
-                      : 'border border-slate-300 bg-white text-slate-700'
+                      ? 'bg-[#245B85] text-[#FFFFFF]'
+                      : 'border border-[#CBD6DF] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                   }`}
                 >
                   {reducedMotion ? 'On' : 'Off'}
                 </button>
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <div className="flex items-center justify-between gap-3 py-3">
                 <div className="flex items-center gap-2.5">
-                  <Eye className="h-4 w-4 text-[#0D7A73]" aria-hidden="true" />
-                  <span className="text-sm font-semibold text-slate-800">High Contrast Borders</span>
+                  <Eye className="h-4 w-4 text-[#245B85]" aria-hidden="true" />
+                  <span className="text-sm font-medium text-[#172B3A]">
+                    High Contrast Borders
+                  </span>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={highContrast}
                   onClick={() => setHighContrast((v) => !v)}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                     highContrast
-                      ? 'bg-[#0F294A] text-white'
-                      : 'border border-slate-300 bg-white text-slate-700'
+                      ? 'bg-[#245B85] text-[#FFFFFF]'
+                      : 'border border-[#CBD6DF] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                   }`}
                 >
                   {highContrast ? 'On' : 'Off'}
                 </button>
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <div className="flex items-center justify-between gap-3 py-3">
                 <div className="flex items-center gap-2.5">
-                  <Volume2 className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
-                  <span className="text-sm font-semibold text-slate-800">Audio Playback Controls</span>
+                  <Volume2 className="h-4 w-4 text-[#245B85]" aria-hidden="true" />
+                  <span className="text-sm font-medium text-[#172B3A]">
+                    Audio Playback Controls
+                  </span>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={ttsEnabled}
                   onClick={() => setTtsEnabled((v) => !v)}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                     ttsEnabled
-                      ? 'bg-[#0D7A73] text-white'
-                      : 'border border-slate-300 bg-white text-slate-700'
+                      ? 'bg-[#245B85] text-[#FFFFFF]'
+                      : 'border border-[#CBD6DF] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                   }`}
                 >
                   {ttsEnabled ? 'Enabled' : 'Muted'}
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                <span className="text-sm font-semibold text-slate-800">Comfortable Text Scale</span>
-                <div className="flex gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <span className="text-sm font-medium text-[#172B3A]">Comfortable Text Scale</span>
+                <div className="inline-flex rounded-md border border-[#CBD6DF] bg-[#F3F6F8] p-0.5">
                   {['normal', 'large', 'xlarge'].map((size) => (
                     <button
                       key={size}
                       type="button"
                       onClick={() => setFontSize(size)}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-bold uppercase ${
+                      className={`rounded px-2.5 py-1 text-xs font-semibold uppercase transition-colors ${
                         fontSize === size
-                          ? 'bg-[#0F294A] text-white'
-                          : 'border border-slate-300 bg-white text-slate-700'
+                          ? 'bg-[#245B85] text-[#FFFFFF]'
+                          : 'text-[#516170] hover:text-[#172B3A]'
                       }`}
                     >
                       {size}
@@ -292,7 +291,7 @@ export function AutismSupportSection() {
             <div className="mt-4">
               <Link
                 to="/accessibility"
-                className="text-xs font-semibold text-[#0D7A73] hover:underline"
+                className="text-xs font-semibold text-[#245B85] hover:text-[#0D6E6B] hover:underline"
               >
                 Open full Accessibility Settings &rarr;
               </Link>
@@ -300,41 +299,40 @@ export function AutismSupportSection() {
           </article>
 
           {/* 3. Routine and Daily Activities */}
-          <article className="ab-card rounded-2xl p-6 shadow-xs">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#0284C7]">
-                <CalendarClock className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">Routine &amp; Daily Activities</h3>
-                <p className="text-xs text-slate-500">Predictable visual checklist for daily transitions</p>
-              </div>
+          <article className="ab-card rounded-lg p-5 sm:p-6">
+            <div>
+              <h3 className="text-base font-semibold text-[#172B3A]">
+                Routine &amp; Daily Activities
+              </h3>
+              <p className="mt-0.5 text-xs text-[#516170]">
+                Predictable visual checklist for daily transitions
+              </p>
             </div>
 
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
               {routineSteps.map((step) => (
                 <li key={step.id}>
                   <button
                     type="button"
                     onClick={() => toggleRoutine(step.id)}
                     aria-pressed={step.done}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
+                    className={`flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors ${
                       step.done
-                        ? 'border-teal-300 bg-teal-50/70 text-slate-700'
-                        : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+                        ? 'bg-[#DDF3F0]/60 text-[#516170]'
+                        : 'bg-[#FFFFFF] text-[#172B3A] hover:bg-[#F3F6F8]'
                     }`}
                   >
                     <div>
-                      <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#637381]">
                         {step.time}
                       </span>
-                      <span className={`text-sm font-semibold ${step.done ? 'line-through' : ''}`}>
+                      <span className={`text-sm font-medium ${step.done ? 'line-through' : ''}`}>
                         {step.label}
                       </span>
                     </div>
                     <CheckCircle2
-                      className={`h-5 w-5 shrink-0 ${
-                        step.done ? 'text-[#0D7A73]' : 'text-slate-300'
+                      className={`h-4 w-4 shrink-0 ${
+                        step.done ? 'text-[#245B85]' : 'text-[#CBD6DF]'
                       }`}
                       aria-hidden="true"
                     />
@@ -345,16 +343,13 @@ export function AutismSupportSection() {
           </article>
 
           {/* 4. Emotional Expression & 5. Social Interaction Support */}
-          <article className="ab-card rounded-2xl p-6 shadow-xs space-y-5">
+          <article className="ab-card rounded-lg p-5 sm:p-6 space-y-5">
             <div>
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                  <Smile className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900">Emotional Expression Check-In</h3>
-                  <p className="text-xs text-slate-500">Select how things feel right now</p>
-                </div>
+              <div>
+                <h3 className="text-base font-semibold text-[#172B3A]">
+                  Emotional Expression Check-In
+                </h3>
+                <p className="mt-0.5 text-xs text-[#516170]">Select how things feel right now</p>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -365,10 +360,10 @@ export function AutismSupportSection() {
                       key={emotion.id}
                       type="button"
                       onClick={() => setSelectedEmotion(emotion)}
-                      className={`min-h-[46px] rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors ${
+                      className={`min-h-[42px] rounded-md border px-3 py-2 text-left text-xs font-semibold transition-colors ${
                         active
-                          ? 'border-[#0F294A] bg-[#0F294A] text-white'
-                          : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+                          ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                          : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                       }`}
                     >
                       {emotion.label}
@@ -376,25 +371,24 @@ export function AutismSupportSection() {
                   );
                 })}
               </div>
-              <p className="mt-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
-                <strong className="font-semibold text-[#0F294A]">{selectedEmotion.label}:</strong>{' '}
+              <p className="mt-3 border-l-2 border-[#CBD6DF] pl-3 text-xs leading-relaxed text-[#516170]">
+                <strong className="font-semibold text-[#0D6E6B]">{selectedEmotion.label}:</strong>{' '}
                 {selectedEmotion.note}
               </p>
             </div>
 
-            <div className="border-t border-slate-200 pt-4">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-indigo-700" aria-hidden="true" />
-                <h4 className="text-sm font-bold text-slate-900">Social Interaction Preparation Scripts</h4>
-              </div>
-              <div className="mt-3 space-y-2.5">
+            <div className="border-t border-[#E1E8ED] pt-4">
+              <h4 className="text-sm font-semibold text-[#172B3A]">
+                Social Interaction Preparation Scripts
+              </h4>
+              <div className="mt-3 space-y-3">
                 {SOCIAL_SCRIPTS.map((script) => (
                   <div
                     key={script.title}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                    className="border-l-2 border-[#159A96] bg-[#F3F6F8] px-3 py-2"
                   >
-                    <p className="text-xs font-bold text-[#0F294A]">{script.title}</p>
-                    <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
+                    <p className="text-xs font-semibold text-[#0D6E6B]">{script.title}</p>
+                    <ul className="mt-1 space-y-1 text-xs leading-relaxed text-[#516170]">
                       {script.lines.map((line) => (
                         <li key={line}>{line}</li>
                       ))}
@@ -409,20 +403,22 @@ export function AutismSupportSection() {
 
       {/* Common Autism-Related Experiences & Support Needs */}
       <section aria-labelledby="autism-experiences-heading" className="space-y-4">
-        <div className="flex items-center gap-2.5">
-          <HeartHandshake className="h-5 w-5 text-indigo-700" aria-hidden="true" />
-          <h2 id="autism-experiences-heading" className="text-xl font-bold text-[#0F294A]">
+        <div className="border-b border-[#E1E8ED] pb-2.5">
+          <h2 id="autism-experiences-heading" className="text-lg font-semibold text-[#172B3A]">
             Understanding Common Experiences &amp; Support Needs
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[#E1E8ED] bg-[#E1E8ED] md:grid-cols-2 lg:grid-cols-3">
           {AUTISM_EXPERIENCES.map((exp) => (
-            <article key={exp.id} className="ab-card rounded-2xl p-5 shadow-xs">
-              <h3 className="text-base font-bold text-[#0F294A]">{exp.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{exp.summary}</p>
-              <p className="mt-3 rounded-xl bg-indigo-50/70 px-3 py-2 text-xs font-medium text-indigo-950">
-                <strong className="font-bold">Support approach:</strong> {exp.supportIdea}
+            <article key={exp.id} className="flex flex-col justify-between bg-[#FFFFFF] p-5">
+              <div>
+                <h3 className="text-sm font-semibold text-[#0D6E6B]">{exp.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#516170]">{exp.summary}</p>
+              </div>
+              <p className="mt-4 border-t border-[#E1E8ED] pt-2.5 text-xs leading-relaxed text-[#172B3A]">
+                <strong className="font-semibold text-[#0D6E6B]">Support approach:</strong>{' '}
+                {exp.supportIdea}
               </p>
             </article>
           ))}

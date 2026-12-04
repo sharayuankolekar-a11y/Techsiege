@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import {
-  Apple,
-  Calendar,
   CheckCircle2,
-  ClipboardList,
-  Droplets,
-  FileSpreadsheet,
-  Pill,
   Plus,
   ShieldAlert,
 } from 'lucide-react';
@@ -59,14 +53,14 @@ export function KidneyHealthSection() {
       {/* Important Clinical Boundary Disclaimer */}
       <div
         role="note"
-        className="flex items-start gap-3 rounded-2xl border border-cyan-200 bg-cyan-50/70 p-5 text-sm text-slate-800"
+        className="flex items-start gap-3 border-l-2 border-[#159A96] bg-[#DDF3F0]/75 px-4 py-3.5 text-sm text-[#172B3A]"
       >
-        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-cyan-800" aria-hidden="true" />
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#245B85]" aria-hidden="true" />
         <div>
-          <p className="font-bold text-[#0F294A]">
+          <p className="font-semibold text-[#0D6E6B]">
             Informational Organization Only — Follow Your Nephrologist&apos;s Guidance
           </p>
-          <p className="mt-1 leading-relaxed text-slate-700">
+          <p className="mt-0.5 leading-relaxed text-[#516170]">
             Fluid targets, diet limits, and lab interpretations vary greatly depending on kidney stage and individual care plans. This workspace does not provide personalized medical treatment or medication recommendations.
           </p>
         </div>
@@ -77,33 +71,28 @@ export function KidneyHealthSection() {
         {/* Water Intake Tracking */}
         <section
           aria-labelledby="kidney-water-heading"
-          className="ab-card rounded-2xl p-6 shadow-xs lg:col-span-5"
+          className="ab-card rounded-lg p-5 sm:p-6 lg:col-span-5"
         >
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700">
-              <Droplets className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="kidney-water-heading" className="text-lg font-bold text-[#0F294A]">
-                Water Intake Tracking
-              </h2>
-              <p className="text-xs text-slate-500">
-                Log daily intake against your clinician-advised target
-              </p>
-            </div>
+          <div>
+            <h2 id="kidney-water-heading" className="text-base font-semibold text-[#172B3A]">
+              Water Intake Tracking
+            </h2>
+            <p className="mt-0.5 text-xs text-[#516170]">
+              Log daily intake against your clinician-advised target
+            </p>
           </div>
 
-          <div className="mt-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-5">
-            <div className="flex items-baseline justify-between">
-              <span className="text-3xl font-extrabold text-[#0F294A]">{waterMl} ml</span>
-              <span className="text-xs font-bold text-cyan-800">
+          <div className="ab-panel-teal mt-4 rounded-lg p-5">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-3xl font-bold text-[#142B4A]">{waterMl} ml</span>
+              <span className="text-xs font-semibold text-[#0D6E6B]">
                 Sample Target: {dailyGoalMl} ml ({hydrationPercent}%)
               </span>
             </div>
 
-            <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-white">
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#FFFFFF]">
               <div
-                className="h-full rounded-full bg-[#0D7A73] transition-all"
+                className="h-full rounded-full bg-[#159A96] transition-all"
                 style={{ width: `${hydrationPercent}%` }}
               />
             </div>
@@ -114,7 +103,7 @@ export function KidneyHealthSection() {
                   key={amt}
                   type="button"
                   onClick={() => setWaterMl((prev) => prev + amt)}
-                  className="inline-flex min-h-[42px] items-center gap-1 rounded-xl bg-[#0F294A] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#173a66]"
+                  className="ab-btn-primary inline-flex min-h-[38px] items-center gap-1 rounded-md px-3 py-1.5 text-xs"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{amt} ml</span>
@@ -123,7 +112,7 @@ export function KidneyHealthSection() {
               <button
                 type="button"
                 onClick={() => setWaterMl(0)}
-                className="inline-flex min-h-[42px] items-center rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="ab-btn-secondary inline-flex min-h-[38px] items-center rounded-md px-3 py-1.5 text-xs"
               >
                 Reset
               </button>
@@ -134,20 +123,15 @@ export function KidneyHealthSection() {
         {/* Lab Report Management */}
         <section
           aria-labelledby="kidney-labs-heading"
-          className="ab-card rounded-2xl p-6 shadow-xs lg:col-span-7"
+          className="ab-card rounded-lg p-5 sm:p-6 lg:col-span-7"
         >
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#0284C7]">
-              <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="kidney-labs-heading" className="text-lg font-bold text-[#0F294A]">
-                Lab Report Management
-              </h2>
-              <p className="text-xs text-slate-500">
-                Keep personal copies of lab values organized for doctor visits
-              </p>
-            </div>
+          <div>
+            <h2 id="kidney-labs-heading" className="text-base font-semibold text-[#172B3A]">
+              Lab Report Management
+            </h2>
+            <p className="mt-0.5 text-xs text-[#516170]">
+              Keep personal copies of lab values organized for doctor visits
+            </p>
           </div>
 
           <form onSubmit={handleAddLab} className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -160,7 +144,7 @@ export function KidneyHealthSection() {
               value={labMarker}
               onChange={(e) => setLabMarker(e.target.value)}
               placeholder="Lab marker (e.g., eGFR, Creatinine)"
-              className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm text-slate-900"
+              className="ab-input flex-1 rounded-md px-3.5 py-2 text-sm"
             />
             <label htmlFor="lab-value-input" className="sr-only">
               Recorded value
@@ -171,28 +155,28 @@ export function KidneyHealthSection() {
               value={labValue}
               onChange={(e) => setLabValue(e.target.value)}
               placeholder="Value & unit"
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 sm:w-40"
+              className="ab-input w-full rounded-md px-3.5 py-2 text-sm sm:w-40"
             />
             <button
               type="submit"
-              className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl bg-[#0D7A73] px-4 py-2 text-xs font-bold text-white hover:bg-[#0b655f]"
+              className="ab-btn-primary inline-flex min-h-[38px] items-center justify-center gap-1 rounded-md px-4 py-2 text-xs"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add Entry</span>
             </button>
           </form>
 
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
             {labs.map((lab) => (
               <div
                 key={lab.id}
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm"
+                className="flex items-center justify-between bg-[#FFFFFF] px-4 py-2.5 text-sm"
               >
                 <div>
-                  <span className="font-bold text-[#0F294A]">{lab.marker}</span>
-                  <span className="ml-2 text-xs text-slate-600">({lab.date})</span>
+                  <span className="font-semibold text-[#0D6E6B]">{lab.marker}</span>
+                  <span className="ml-2 text-xs text-[#637381]">({lab.date})</span>
                 </div>
-                <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-800">
+                <span className="rounded bg-[#DDF3F0] px-2.5 py-0.5 text-xs font-semibold text-[#0D6E6B]">
                   {lab.value}
                 </span>
               </div>
@@ -203,29 +187,32 @@ export function KidneyHealthSection() {
 
       {/* Medication Reminders, Appointment Tracking & Health History */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <section className="ab-card rounded-2xl p-6 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <Pill className="h-5 w-5 text-[#0D7A73]" aria-hidden="true" />
-            <h2 className="text-base font-bold text-[#0F294A]">Medication Reminders</h2>
-          </div>
-          <ul className="mt-4 space-y-2.5">
+        <section className="ab-card rounded-lg p-5 sm:p-6">
+          <h2 className="text-base font-semibold text-[#172B3A]">Medication Reminders</h2>
+          <ul className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
             {meds.map((med) => (
               <li key={med.id}>
                 <button
                   type="button"
                   onClick={() => toggleMed(med.id)}
-                  className={`flex w-full items-start justify-between gap-2 rounded-xl border p-3 text-left ${
-                    med.done ? 'border-teal-200 bg-teal-50/60' : 'border-slate-200 bg-white'
+                  className={`flex w-full items-start justify-between gap-2 px-3.5 py-3 text-left transition-colors ${
+                    med.done ? 'bg-[#DDF3F0]/60' : 'bg-[#FFFFFF] hover:bg-[#F3F6F8]'
                   }`}
                 >
                   <div>
-                    <span className="text-xs font-bold text-[#0284C7]">{med.time}</span>
-                    <p className={`text-sm font-medium ${med.done ? 'line-through text-slate-500' : 'text-slate-900'}`}>
+                    <span className="text-xs font-semibold text-[#245B85]">{med.time}</span>
+                    <p
+                      className={`text-sm font-medium ${
+                        med.done ? 'line-through text-[#516170]' : 'text-[#172B3A]'
+                      }`}
+                    >
                       {med.name}
                     </p>
                   </div>
                   <CheckCircle2
-                    className={`h-4 w-4 shrink-0 ${med.done ? 'text-[#0D7A73]' : 'text-slate-300'}`}
+                    className={`mt-0.5 h-4 w-4 shrink-0 ${
+                      med.done ? 'text-[#245B85]' : 'text-[#CBD6DF]'
+                    }`}
                     aria-hidden="true"
                   />
                 </button>
@@ -234,56 +221,55 @@ export function KidneyHealthSection() {
           </ul>
         </section>
 
-        <section className="ab-card rounded-2xl p-6 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <Calendar className="h-5 w-5 text-[#0F294A]" aria-hidden="true" />
-            <h2 className="text-base font-bold text-[#0F294A]">Appointment Tracking</h2>
-          </div>
-          <div className="mt-4 space-y-2.5 text-sm">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <p className="font-bold text-slate-900">Nephrology Consultation</p>
-              <p className="mt-1 text-xs text-slate-600">Bring updated blood pressure &amp; fluid log</p>
+        <section className="ab-card rounded-lg p-5 sm:p-6">
+          <h2 className="text-base font-semibold text-[#172B3A]">Appointment Tracking</h2>
+          <div className="mt-4 divide-y divide-[#E1E8ED] border-t border-[#E1E8ED] text-sm">
+            <div className="py-3">
+              <p className="font-semibold text-[#172B3A]">Nephrology Consultation</p>
+              <p className="mt-0.5 text-xs text-[#516170]">
+                Bring updated blood pressure &amp; fluid log
+              </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <p className="font-bold text-slate-900">Renal Function Lab Panel</p>
-              <p className="mt-1 text-xs text-slate-600">Fasting instructions per clinic guidance</p>
+            <div className="py-3">
+              <p className="font-semibold text-[#172B3A]">Renal Function Lab Panel</p>
+              <p className="mt-0.5 text-xs text-[#516170]">
+                Fasting instructions per clinic guidance
+              </p>
             </div>
           </div>
         </section>
 
-        <section className="ab-card rounded-2xl p-6 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <ClipboardList className="h-5 w-5 text-cyan-700" aria-hidden="true" />
-            <h2 className="text-base font-bold text-[#0F294A]">Health History Interface</h2>
-          </div>
-          <div className="mt-4 space-y-2.5 text-xs text-slate-700">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <p className="font-bold text-slate-900">Care Plan Summary</p>
-              <p className="mt-1">Placeholder container for past visits, allergies, and clinician notes.</p>
+        <section className="ab-card rounded-lg p-5 sm:p-6">
+          <h2 className="text-base font-semibold text-[#172B3A]">Health History Interface</h2>
+          <div className="mt-4 divide-y divide-[#E1E8ED] border-t border-[#E1E8ED] text-xs text-[#516170]">
+            <div className="py-3">
+              <p className="text-sm font-semibold text-[#172B3A]">Care Plan Summary</p>
+              <p className="mt-0.5 leading-relaxed">
+                Placeholder container for past visits, allergies, and clinician notes.
+              </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <p className="font-bold text-slate-900">Baseline Measurements</p>
-              <p className="mt-1">Store historical weight and blood pressure trends for reference.</p>
+            <div className="py-3">
+              <p className="text-sm font-semibold text-[#172B3A]">Baseline Measurements</p>
+              <p className="mt-0.5 leading-relaxed">
+                Store historical weight and blood pressure trends for reference.
+              </p>
             </div>
           </div>
         </section>
       </div>
 
       {/* Kidney Health Education & Diet/Nutrition */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="ab-card rounded-2xl p-6 shadow-xs">
-          <h2 className="text-lg font-bold text-[#0F294A]">Kidney Health Education</h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[#E1E8ED] bg-[#E1E8ED] lg:grid-cols-2">
+        <section className="bg-[#FFFFFF] p-5 sm:p-6">
+          <h2 className="text-base font-semibold text-[#0D6E6B]">Kidney Health Education</h2>
+          <p className="mt-2 text-sm leading-relaxed text-[#516170]">
             Healthy kidneys filter waste, balance fluids and electrolytes, and help regulate blood pressure. Regular follow-ups with your primary care doctor or nephrologist help monitor trends over time.
           </p>
         </section>
 
-        <section className="ab-card rounded-2xl p-6 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <Apple className="h-5 w-5 text-[#0D7A73]" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-[#0F294A]">Diet &amp; Nutrition Awareness</h2>
-          </div>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+        <section className="bg-[#FFFFFF] p-5 sm:p-6">
+          <h2 className="text-base font-semibold text-[#0D6E6B]">Diet &amp; Nutrition Awareness</h2>
+          <p className="mt-2 text-sm leading-relaxed text-[#516170]">
             Renal nutrition plans commonly consider sodium, potassium, phosphorus, protein, and fluid balance. Always confirm your individual dietary targets with a registered renal dietitian or physician.
           </p>
         </section>

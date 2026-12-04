@@ -2,11 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  Award,
-  BookOpen,
-  Brain,
   CheckCircle2,
-  Clock,
   DoorOpen,
   ExternalLink,
   GlassWater,
@@ -15,7 +11,6 @@ import {
   HelpCircle,
   Hospital,
   Languages,
-  LayoutGrid,
   LifeBuoy,
   Loader2,
   MessageSquare,
@@ -26,17 +21,15 @@ import {
   RotateCcw,
   Search,
   Send,
-  SlidersHorizontal,
   Sparkles,
   Square,
   Stethoscope,
-  Timer,
   Volume2,
 } from 'lucide-react';
-import { MainLayout } from '../layouts/MainLayout';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { LANGUAGE_OPTIONS } from '../data/communicationOptions';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
+import { MainLayout } from '../layouts/MainLayout';
 import {
   askLearningAssistant,
   fetchCards,
@@ -57,12 +50,7 @@ import {
   updatePreferences,
 } from '../services/knowledgeApi';
 
-const ICON_MAP = {
-  Hand,
-  Hospital,
-  LayoutGrid,
-  Timer,
-  Sparkles,
+const CARD_ICON_MAP = {
   LifeBuoy,
   HeartPulse,
   GlassWater,
@@ -76,18 +64,18 @@ const ICON_MAP = {
 };
 
 const TABS = [
-  { id: 'overview', label: 'Dashboard', Icon: LayoutGrid },
-  { id: 'lessons', label: 'ISL & Hospital Lessons', Icon: BookOpen },
-  { id: 'cards', label: 'Visual Cards', Icon: MessageSquare },
-  { id: 'quizzes', label: 'Quizzes & Practice', Icon: Award },
-  { id: 'assistant', label: 'AI Assistant', Icon: Sparkles },
-  { id: 'preferences', label: 'Progress & Preferences', Icon: SlidersHorizontal },
+  { id: 'overview', label: 'Overview' },
+  { id: 'lessons', label: 'Lessons' },
+  { id: 'cards', label: 'Visual Cards' },
+  { id: 'quizzes', label: 'Quizzes & Practice' },
+  { id: 'assistant', label: 'AI Assistant' },
+  { id: 'preferences', label: 'Progress & Preferences' },
 ];
 
 const SUPPORT_MODES = [
-  { id: 'standard', label: 'Standard View', hint: 'Balanced layout' },
-  { id: 'adhd-friendly', label: 'ADHD-Friendly', hint: 'Bite-sized & focus timer' },
-  { id: 'autism-friendly', label: 'Autism-Friendly', hint: 'Predictable & sensory-calm' },
+  { id: 'standard', label: 'Standard' },
+  { id: 'adhd-friendly', label: 'Focus (ADHD)' },
+  { id: 'autism-friendly', label: 'Predictable (Autism)' },
 ];
 
 function formatTimer(seconds) {
@@ -112,7 +100,6 @@ export function KnowledgeHubPage() {
   const [activeTab, setActiveTab] = useState('overview');
   const [supportMode, setSupportMode] = useState('standard');
 
-  // Core data states
   const [categories, setCategories] = useState([]);
   const [lessons, setLessons] = useState([]);
   const [selectedLesson, setSelectedLesson] = useState(null);
@@ -122,7 +109,6 @@ export function KnowledgeHubPage() {
   const [progress, setProgress] = useState(null);
   const [preferences, setPreferences] = useState(null);
 
-  // Loading & error states
   const [initialLoading, setInitialLoading] = useState(true);
   const [initialError, setInitialError] = useState('');
   const [lessonsLoading, setLessonsLoading] = useState(false);
@@ -132,18 +118,15 @@ export function KnowledgeHubPage() {
   const [lessonSimplification, setLessonSimplification] = useState(null);
   const [lessonSimplifying, setLessonSimplifying] = useState(false);
 
-  // Lesson filters
   const [lessonCategoryFilter, setLessonCategoryFilter] = useState('all');
   const [lessonSearch, setLessonSearch] = useState('');
   const [checkedMicroTasks, setCheckedMicroTasks] = useState({});
 
-  // Visual cards filters
   const [cardLanguage, setCardLanguage] = useState(appLanguage || 'en');
   const [cardCategoryFilter, setCardCategoryFilter] = useState('all');
   const [cardsLoading, setCardsLoading] = useState(false);
   const [cardsError, setCardsError] = useState('');
 
-  // Quizzes state
   const [activeQuiz, setActiveQuiz] = useState(null);
   const [quizLoading, setQuizLoading] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState({});
@@ -151,7 +134,6 @@ export function KnowledgeHubPage() {
   const [quizResult, setQuizResult] = useState(null);
   const [quizError, setQuizError] = useState('');
 
-  // Practice generator state
   const [practiceLessonId, setPracticeLessonId] = useState('isl-help');
   const [practiceTopic, setPracticeTopic] = useState('');
   const [practiceCount, setPracticeCount] = useState(3);
@@ -160,7 +142,6 @@ export function KnowledgeHubPage() {
   const [practiceData, setPracticeData] = useState(null);
   const [practiceSelections, setPracticeSelections] = useState({});
 
-  // AI Assistant & Simplifier state
   const [askQuestion, setAskQuestion] = useState('');
   const [askTopic, setAskTopic] = useState('');
   const [askLanguage, setAskLanguage] = useState(appLanguage || 'en');
@@ -175,13 +156,11 @@ export function KnowledgeHubPage() {
   const [simplifyError, setSimplifyError] = useState('');
   const [simplifyResult, setSimplifyResult] = useState(null);
 
-  // Preferences form state
   const [prefDraft, setPrefDraft] = useState(null);
   const [prefSaving, setPrefSaving] = useState(false);
   const [prefError, setPrefError] = useState('');
   const [prefSuccess, setPrefSuccess] = useState('');
 
-  // Optional Focus Timer (ADHD-friendly support)
   const [timerPresetMinutes, setTimerPresetMinutes] = useState(5);
   const [timerSecondsLeft, setTimerSecondsLeft] = useState(5 * 60);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -199,7 +178,6 @@ export function KnowledgeHubPage() {
     language: activeLocale,
   });
 
-  // Apply backend preferences to global AccessibilityContext cleanly
   const syncPreferencesToAppContext = useCallback(
     (prefs) => {
       if (!prefs) return;
@@ -269,11 +247,9 @@ export function KnowledgeHubPage() {
 
   useEffect(() => {
     loadDashboardData();
-    // Load once on mount for the current session
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Focus timer tick
   useEffect(() => {
     if (!timerRunning) return undefined;
     const interval = window.setInterval(() => {
@@ -289,9 +265,12 @@ export function KnowledgeHubPage() {
     return () => window.clearInterval(interval);
   }, [timerRunning]);
 
-  // Reload lessons when category/search/supportMode changes
   const refreshLessons = useCallback(
-    async (nextCategory = lessonCategoryFilter, nextSearch = lessonSearch, nextMode = supportMode) => {
+    async (
+      nextCategory = lessonCategoryFilter,
+      nextSearch = lessonSearch,
+      nextMode = supportMode
+    ) => {
       setLessonsLoading(true);
       setLessonError('');
       try {
@@ -305,11 +284,7 @@ export function KnowledgeHubPage() {
           const updatedSelected = (data.lessons || []).find(
             (item) => item.id === selectedLesson.id
           );
-          if (updatedSelected) {
-            setSelectedLesson(updatedSelected);
-          } else {
-            setSelectedLesson(data.lessons?.[0] || null);
-          }
+          setSelectedLesson(updatedSelected || data.lessons?.[0] || null);
         } else {
           setSelectedLesson(data.lessons?.[0] || null);
         }
@@ -350,7 +325,7 @@ export function KnowledgeHubPage() {
     try {
       const updatedProgress = await saveLessonProgress({ lessonId, sessionId });
       setProgress(updatedProgress);
-      setLessonActionNotice('Lesson marked as completed and saved to your progress.');
+      setLessonActionNotice('Saved to your completed lessons.');
     } catch (err) {
       setLessonError(err.message || 'Failed to save lesson progress.');
     }
@@ -615,37 +590,35 @@ export function KnowledgeHubPage() {
 
   return (
     <MainLayout navVariant="landing">
-      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Hero / Progress Summary Header */}
-        <section
-          aria-labelledby="knowledge-hub-heading"
-          className="ab-card rounded-2xl p-6 shadow-sm sm:p-7"
-        >
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+      {/* Clinical Navy Educational Header Band */}
+      <section
+        aria-labelledby="knowledge-hub-heading"
+        className="border-b border-[#284973] bg-[#142B4A] text-[#FFFFFF]"
+      >
+        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8">
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0D7A73]">
-                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                Inclusive Learning &amp; Communication Resources
+              <span className="inline-flex rounded border border-[#2C4F7B] bg-[#1B365D] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#DDF3F0]">
+                Knowledge Hub
               </span>
               <h1
                 id="knowledge-hub-heading"
-                className="mt-3 text-2xl font-bold tracking-tight text-[#0F294A] sm:text-3xl"
+                className="mt-2.5 text-2xl font-bold tracking-tight text-[#FFFFFF] sm:text-3xl"
               >
-                Accessibility Bridge Knowledge Hub
+                Indian Sign Language &amp; Hospital Communication
               </h1>
-              <p className="mt-2 text-base leading-relaxed text-slate-600">
-                Learn Indian Sign Language (ISL) foundations, hospital communication steps,
-                multilingual visual cards, and check your understanding at your own pace.
+              <p className="mt-1.5 text-sm leading-relaxed text-[#C6D4E3] sm:text-base">
+                Beginner ISL lessons, trilingual communication cards, interactive quizzes, and plain-language AI study tools.
               </p>
             </div>
 
-            {/* Support Mode Switcher */}
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                Optional Learning Layout Mode
+            {/* Compact Segmented Layout Selector */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9AB0C7]">
+                Study Layout
               </span>
               <div
-                className="flex flex-wrap gap-2"
+                className="inline-flex flex-wrap rounded-md border border-[#2C4F7B] bg-[#1B365D] p-0.5"
                 role="group"
                 aria-label="Choose optional learning layout mode"
               >
@@ -657,20 +630,13 @@ export function KnowledgeHubPage() {
                       type="button"
                       onClick={() => handleSupportModeChange(mode.id)}
                       aria-pressed={active}
-                      className={`rounded-xl border px-3.5 py-2 text-left transition-colors ${
+                      className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
                         active
-                          ? 'border-[#0F294A] bg-[#0F294A] text-white'
-                          : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                          ? 'bg-[#159A96] text-[#FFFFFF]'
+                          : 'text-[#C6D4E3] hover:text-[#FFFFFF]'
                       }`}
                     >
-                      <span className="block text-xs font-bold">{mode.label}</span>
-                      <span
-                        className={`block text-[11px] ${
-                          active ? 'text-sky-200' : 'text-slate-500'
-                        }`}
-                      >
-                        {mode.hint}
-                      </span>
+                      {mode.label}
                     </button>
                   );
                 })}
@@ -678,67 +644,43 @@ export function KnowledgeHubPage() {
             </div>
           </div>
 
-          {/* Progress Metrics */}
-          <div className="mt-6 grid grid-cols-1 gap-4 border-t border-slate-200 pt-5 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
-                <span>Lessons Completed</span>
-                <CheckCircle2 className="h-4 w-4 text-[#0D7A73]" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-bold text-[#0F294A]">
-                {completedCount} / {totalLessonsCount || '—'}
-              </p>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                <div
-                  className="h-full rounded-full bg-[#0D7A73]"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
+          {/* Inline Progress Summary Strip */}
+          <div className="mt-6 flex flex-col gap-3 border-t border-[#284973] py-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#C6D4E3]">
+              <span>
+                <strong className="font-semibold text-[#FFFFFF]">
+                  {completedCount} of {totalLessonsCount || '—'}
+                </strong>{' '}
+                lessons completed ({progressPct}%)
+              </span>
+              <span>
+                <strong className="font-semibold text-[#FFFFFF]">
+                  {progress?.summary?.quizAttemptsCount ?? 0}
+                </strong>{' '}
+                quiz attempts &middot; avg {progress?.summary?.averageQuizPercentage ?? 0}%
+              </span>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
-                <span>Overall Progress</span>
-                <Award className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-bold text-[#0D7A73]">{progressPct}%</p>
-              <p className="mt-1 text-xs font-medium text-slate-600">
-                Saved for this browser session
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
-                <span>Quiz Performance</span>
-                <Sparkles className="h-4 w-4 text-[#0F294A]" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-bold text-[#0F294A]">
-                {progress?.summary?.quizAttemptsCount ?? 0} attempts
-              </p>
-              <p className="mt-1 text-xs font-medium text-slate-600">
-                Average score: {progress?.summary?.averageQuizPercentage ?? 0}%
-              </p>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#1B365D] sm:w-52">
+              <div
+                className="h-full rounded-full bg-[#159A96] transition-all"
+                style={{ width: `${progressPct}%` }}
+              />
             </div>
           </div>
 
-          {/* Optional Focus Timer & Break Reminder (ADHD-friendly support) */}
+          {/* Optional Focus Timer Inline Strip */}
           {showFocusTimer && (
-            <div className="mt-5 flex flex-col justify-between gap-4 rounded-xl border border-teal-200 bg-teal-50/70 p-4 sm:flex-row sm:items-center">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#2C4F7B] bg-[#1B365D] px-4 py-2.5 text-xs">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0D7A73] text-white">
-                  <Timer className="h-5 w-5" aria-hidden="true" />
+                <span className="font-mono text-sm font-bold text-[#DDF3F0]">
+                  {formatTimer(timerSecondsLeft)}
                 </span>
-                <div>
-                  <p className="text-sm font-bold text-[#0F294A]">
-                    Optional Focus Timer &middot; {formatTimer(timerSecondsLeft)}
-                  </p>
-                  <p className="text-xs text-slate-700">
-                    Study one small activity at a time, then take a calm break.
-                  </p>
-                </div>
+                <span className="text-[#C6D4E3]">
+                  Optional focus timer — complete one small step, then rest.
+                </span>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {[5, 10, 15].map((mins) => (
                   <button
                     key={mins}
@@ -749,10 +691,10 @@ export function KnowledgeHubPage() {
                       setTimerPresetMinutes(mins);
                       setTimerSecondsLeft(mins * 60);
                     }}
-                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-bold ${
+                    className={`rounded border px-2 py-1 font-semibold ${
                       timerPresetMinutes === mins
-                        ? 'border-[#0F294A] bg-[#0F294A] text-white'
-                        : 'border-slate-300 bg-white text-slate-700'
+                        ? 'border-[#159A96] bg-[#159A96] text-[#FFFFFF]'
+                        : 'border-[#2C4F7B] bg-[#142B4A] text-[#C6D4E3]'
                     }`}
                   >
                     {mins}m
@@ -764,17 +706,17 @@ export function KnowledgeHubPage() {
                     setBreakReminderVisible(false);
                     setTimerRunning((prev) => !prev);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D7A73] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0b655f]"
+                  className="inline-flex items-center gap-1 rounded border border-[#2C4F7B] bg-[#245B85] px-2.5 py-1 font-semibold text-[#FFFFFF] hover:bg-[#1C486A]"
                 >
                   {timerRunning ? (
                     <>
-                      <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Square className="h-3 w-3" aria-hidden="true" />
                       <span>Pause</span>
                     </>
                   ) : (
                     <>
-                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Start Focus</span>
+                      <Play className="h-3 w-3" aria-hidden="true" />
+                      <span>Start</span>
                     </>
                   )}
                 </button>
@@ -784,105 +726,97 @@ export function KnowledgeHubPage() {
 
           {breakReminderVisible && (
             <div
-              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950"
+              className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E6CFA0] bg-[#FEF6E6] px-4 py-2.5 text-xs font-semibold text-[#8A5300]"
               role="status"
             >
-              <span>Focus session complete! Take a short stretch or water break before continuing.</span>
+              <span>Focus session complete. Consider a short stretch or water break.</span>
               <button
                 type="button"
                 onClick={() => {
                   setBreakReminderVisible(false);
                   setTimerSecondsLeft(timerPresetMinutes * 60);
                 }}
-                className="rounded-lg border border-amber-400 bg-white px-3 py-1 text-xs font-bold text-amber-950"
+                className="rounded border border-[#E6CFA0] bg-[#FFFFFF] px-2.5 py-1 text-[#172B3A]"
               >
                 Dismiss
               </button>
             </div>
           )}
-        </section>
 
-        {/* Global Error / Loading States */}
+          {/* Clean Underline Tab Navigation */}
+          <nav
+            className="-mb-px flex gap-1 overflow-x-auto border-t border-[#284973] pt-1.5"
+            aria-label="Knowledge Hub Sections"
+            role="tablist"
+          >
+            {TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`shrink-0 border-b-2 px-3.5 py-3 text-sm font-semibold transition-colors ${
+                    active
+                      ? 'border-[#159A96] bg-[#1B365D] text-[#FFFFFF]'
+                      : 'border-transparent text-[#B8C7D9] hover:text-[#FFFFFF]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </section>
+
+      <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 sm:px-6">
         {initialError && (
           <div
-            className="flex flex-col justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 p-5 text-rose-900 sm:flex-row sm:items-center"
+            className="flex flex-col justify-between gap-3 rounded-lg border border-[#E8B8B4] bg-[#FDF0EF] p-4 text-[#9E2A22] sm:flex-row sm:items-center"
             role="alert"
           >
-            <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <div>
-                <p className="font-bold">Could not connect to Knowledge Hub backend</p>
-                <p className="mt-0.5 text-sm">{initialError}</p>
-              </div>
+            <div className="text-sm">
+              <p className="font-semibold">Unable to connect to Knowledge Hub backend</p>
+              <p className="mt-0.5 text-xs">{initialError}</p>
             </div>
             <button
               type="button"
               onClick={loadDashboardData}
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl bg-[#0F294A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#173a66]"
+              className="ab-btn-primary inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Retry</span>
             </button>
           </div>
         )}
 
-        {/* Section Tabs */}
-        <nav
-          className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs"
-          aria-label="Knowledge Hub Sections"
-          role="tablist"
-        >
-          {TABS.map((tab) => {
-            const Icon = tab.Icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                  active
-                    ? 'bg-[#0F294A] text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
         {initialLoading ? (
-          <div className="ab-card flex items-center justify-center gap-3 rounded-2xl p-12 text-slate-600">
-            <Loader2 className="h-6 w-6 animate-spin text-[#0D7A73]" aria-hidden="true" />
-            <span className="text-base font-semibold">Loading Knowledge Hub content...</span>
+          <div className="flex items-center gap-2.5 py-12 text-sm font-medium text-[#516170]">
+            <Loader2 className="h-4 w-4 animate-spin text-[#159A96]" aria-hidden="true" />
+            <span>Loading Knowledge Hub curriculum...</span>
           </div>
         ) : (
           <>
             {/* 1. OVERVIEW TAB */}
             {activeTab === 'overview' && (
-              <div className="space-y-6">
-                <section aria-labelledby="categories-heading">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="categories-heading" className="text-xl font-bold text-[#0F294A]">
-                      Learning Categories
-                    </h2>
-                    <span className="text-xs font-semibold text-slate-500">
-                      Choose a category to begin
-                    </span>
-                  </div>
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+                {/* Curriculum Directory List */}
+                <section aria-labelledby="categories-heading" className="lg:col-span-7">
+                  <h2 id="categories-heading" className="text-lg font-semibold text-[#172B3A]">
+                    Curriculum &amp; Support Modules
+                  </h2>
+                  <p className="mt-1 text-sm text-[#516170]">
+                    Choose a track to open lessons, visual cards, or customized study pacing.
+                  </p>
 
                   {categories.length === 0 ? (
-                    <div className="ab-card mt-4 rounded-2xl p-8 text-center text-slate-600">
-                      No learning categories are currently available.
-                    </div>
+                    <p className="mt-4 text-sm text-[#516170]">No learning categories available.</p>
                   ) : (
-                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="ab-card mt-4 divide-y divide-[#E1E8ED] rounded-lg">
                       {categories.map((cat) => {
-                        const Icon = ICON_MAP[cat.iconName] || BookOpen;
                         const handleCategoryClick = () => {
                           if (cat.id === 'visual-cards') {
                             setActiveTab('cards');
@@ -900,33 +834,24 @@ export function KnowledgeHubPage() {
                         };
 
                         return (
-                          <article
+                          <div
                             key={cat.id}
-                            className="ab-card flex flex-col justify-between rounded-2xl p-5 shadow-xs"
+                            className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
                           >
-                            <div>
-                              <div className="flex items-center justify-between">
-                                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-[#0D7A73]">
-                                  <Icon className="h-5 w-5" aria-hidden="true" />
+                            <div className="max-w-lg">
+                              <div className="flex items-center gap-2.5">
+                                <h3 className="text-sm font-semibold text-[#172B3A]">
+                                  {cat.title}
+                                </h3>
+                                <span className="text-xs text-[#637381]">
+                                  {cat.lessonCount
+                                    ? `${cat.lessonCount} lessons`
+                                    : cat.cardCount
+                                      ? `${cat.cardCount} cards`
+                                      : 'Optional mode'}
                                 </span>
-                                {cat.lessonCount ? (
-                                  <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-[#0F294A]">
-                                    {cat.lessonCount} lessons
-                                  </span>
-                                ) : cat.cardCount ? (
-                                  <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-[#0D7A73]">
-                                    {cat.cardCount} cards
-                                  </span>
-                                ) : (
-                                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-                                    Optional Support
-                                  </span>
-                                )}
                               </div>
-                              <h3 className="mt-4 text-lg font-bold text-slate-900">
-                                {cat.title}
-                              </h3>
-                              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                              <p className="mt-1 text-xs leading-relaxed text-[#516170]">
                                 {cat.description}
                               </p>
                             </div>
@@ -934,53 +859,49 @@ export function KnowledgeHubPage() {
                             <button
                               type="button"
                               onClick={handleCategoryClick}
-                              className="mt-5 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#0F294A] transition-colors hover:bg-slate-50"
+                              className="ab-btn-secondary inline-flex min-h-[36px] shrink-0 items-center gap-1.5 self-start rounded-md px-3 py-1.5 text-xs font-semibold sm:self-center"
                             >
-                              <span>Explore</span>
-                              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                              <span>Open</span>
+                              <ArrowRight className="h-3.5 w-3.5 text-[#159A96]" aria-hidden="true" />
                             </button>
-                          </article>
+                          </div>
                         );
                       })}
                     </div>
                   )}
                 </section>
 
-                {/* Verified Resources & Optional Neurodivergent Support Profiles */}
+                {/* Verified External Sources & Support Notes */}
                 {resources && (
-                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    <section className="ab-card rounded-2xl p-6 shadow-xs">
-                      <h2 className="text-lg font-bold text-[#0F294A]">
-                        Verified Indian Sign Language (ISL) Resources
+                  <aside className="space-y-6 lg:col-span-5">
+                    <section>
+                      <h2 className="text-lg font-semibold text-[#172B3A]">
+                        Verified ISL References
                       </h2>
-                      <p className="mt-1 text-sm text-slate-600">
-                        Official references for practicing ISL vocabulary accurately without
-                        unverified handshape guesses.
+                      <p className="mt-1 text-sm text-[#516170]">
+                        Official Government of India resources for verified Indian Sign Language video demonstrations.
                       </p>
 
-                      <div className="mt-4 space-y-3">
+                      <div className="mt-4 divide-y divide-[#E1E8ED] border-y border-[#E1E8ED]">
                         {(resources.externalResources || []).map((resItem) => (
-                          <div
-                            key={resItem.id}
-                            className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
-                          >
+                          <div key={resItem.id} className="py-4">
                             <div className="flex items-start justify-between gap-3">
                               <div>
-                                <h3 className="text-base font-bold text-slate-900">
+                                <h3 className="text-sm font-semibold text-[#172B3A]">
                                   {resItem.title}
                                 </h3>
-                                <p className="mt-1 text-sm text-slate-600">
+                                <p className="mt-1 text-xs leading-relaxed text-[#516170]">
                                   {resItem.description}
                                 </p>
-                                <p className="mt-2 text-xs font-medium text-slate-500">
-                                  Attribution: {resItem.attribution?.organization}
+                                <p className="mt-1.5 text-[11px] text-[#637381]">
+                                  {resItem.attribution?.organization}
                                 </p>
                               </div>
                               <a
                                 href={resItem.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#0F294A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#173a66]"
+                                className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#0D6E6B] hover:underline"
                               >
                                 <span>Visit</span>
                                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -991,61 +912,53 @@ export function KnowledgeHubPage() {
                       </div>
                     </section>
 
-                    <section className="ab-card rounded-2xl p-6 shadow-xs">
-                      <h2 className="text-lg font-bold text-[#0F294A]">
-                        Customizable Focus &amp; Sensory Support
+                    <section className="space-y-3">
+                      <h2 className="text-sm font-semibold uppercase tracking-wider text-[#516170]">
+                        Optional Pacing &amp; Sensory Tools
                       </h2>
-                      <p className="mt-1 text-sm text-slate-600">
-                        Optional, non-diagnostic study layouts you can switch on or customize in
-                        Preferences.
-                      </p>
-
-                      <div className="mt-4 space-y-3">
-                        {resources.supportProfiles?.adhdFriendly && (
-                          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
-                            <h3 className="text-sm font-bold text-[#0D7A73]">
-                              {resources.supportProfiles.adhdFriendly.label}
-                            </h3>
-                            <p className="mt-1 text-xs text-slate-700">
-                              {resources.supportProfiles.adhdFriendly.note}
-                            </p>
-                          </div>
-                        )}
-                        {resources.supportProfiles?.autismFriendly && (
-                          <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4">
-                            <h3 className="text-sm font-bold text-[#0F294A]">
-                              {resources.supportProfiles.autismFriendly.label}
-                            </h3>
-                            <p className="mt-1 text-xs text-slate-700">
-                              {resources.supportProfiles.autismFriendly.note}
-                            </p>
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('preferences')}
-                          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#0D7A73] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0b655f]"
-                        >
-                          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                          <span>Customize Learning Preferences</span>
-                        </button>
-                      </div>
+                      {resources.supportProfiles?.adhdFriendly && (
+                        <div className="border-l-2 border-[#159A96] pl-3.5">
+                          <h3 className="text-xs font-semibold text-[#172B3A]">
+                            {resources.supportProfiles.adhdFriendly.label}
+                          </h3>
+                          <p className="mt-0.5 text-xs text-[#516170]">
+                            {resources.supportProfiles.adhdFriendly.note}
+                          </p>
+                        </div>
+                      )}
+                      {resources.supportProfiles?.autismFriendly && (
+                        <div className="border-l-2 border-[#CBD6DF] pl-3.5">
+                          <h3 className="text-xs font-semibold text-[#172B3A]">
+                            {resources.supportProfiles.autismFriendly.label}
+                          </h3>
+                          <p className="mt-0.5 text-xs text-[#516170]">
+                            {resources.supportProfiles.autismFriendly.note}
+                          </p>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('preferences')}
+                        className="text-xs font-semibold text-[#0D6E6B] hover:underline"
+                      >
+                        Customize accessibility preferences &rarr;
+                      </button>
                     </section>
-                  </div>
+                  </aside>
                 )}
               </div>
             )}
 
-            {/* 2. LESSONS TAB */}
+            {/* 2. LESSONS TAB — Course Syllabus + Editorial Article Reader */}
             {activeTab === 'lessons' && (
               <div className="space-y-5">
-                {/* Filters Bar */}
-                <div className="ab-card flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap items-center gap-2">
+                {/* Filter Toolbar */}
+                <div className="flex flex-col gap-3 border-b border-[#E1E8ED] pb-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {[
                       { id: 'all', label: 'All Lessons' },
-                      { id: 'isl-learning', label: 'Indian Sign Language (ISL)' },
-                      { id: 'hospital-communication', label: 'Hospital Communication' },
+                      { id: 'isl-learning', label: 'Indian Sign Language (12)' },
+                      { id: 'hospital-communication', label: 'Hospital Communication (7)' },
                     ].map((catTab) => (
                       <button
                         key={catTab.id}
@@ -1054,10 +967,10 @@ export function KnowledgeHubPage() {
                           setLessonCategoryFilter(catTab.id);
                           refreshLessons(catTab.id, lessonSearch, supportMode);
                         }}
-                        className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
+                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                           lessonCategoryFilter === catTab.id
-                            ? 'bg-[#0F294A] text-white'
-                            : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-[#245B85] text-[#FFFFFF]'
+                            : 'border border-[#E1E8ED] bg-[#FFFFFF] text-[#516170] hover:bg-[#DDF3F0]'
                         }`}
                       >
                         {catTab.label}
@@ -1074,7 +987,7 @@ export function KnowledgeHubPage() {
                   >
                     <div className="relative flex-1">
                       <Search
-                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                        className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#637381]"
                         aria-hidden="true"
                       />
                       <input
@@ -1083,21 +996,21 @@ export function KnowledgeHubPage() {
                         onChange={(e) => setLessonSearch(e.target.value)}
                         placeholder="Search lessons..."
                         aria-label="Search lessons"
-                        className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-[#0F294A] focus:bg-white focus:outline-none sm:w-56"
+                        className="ab-input w-full rounded-md py-1.5 pl-8 pr-3 text-xs sm:w-52 sm:text-sm"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="rounded-xl bg-[#0D7A73] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#0b655f]"
+                      className="ab-btn-secondary rounded-md px-3 py-1.5 text-xs font-semibold sm:text-sm"
                     >
-                      Filter
+                      Search
                     </button>
                   </form>
                 </div>
 
                 {lessonError && (
                   <div
-                    className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900"
+                    className="rounded-md border border-[#E8B8B4] bg-[#FDF0EF] px-4 py-2.5 text-xs font-semibold text-[#9E2A22]"
                     role="alert"
                   >
                     {lessonError}
@@ -1105,94 +1018,85 @@ export function KnowledgeHubPage() {
                 )}
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  {/* Lesson List */}
-                  <section className="space-y-3 lg:col-span-5" aria-label="Lesson list">
+                  {/* Unified Syllabus Sidebar */}
+                  <aside className="lg:col-span-4" aria-label="Lesson syllabus">
                     {lessonsLoading ? (
-                      <div className="ab-card flex items-center gap-2 rounded-2xl p-6 text-sm font-semibold text-slate-600">
-                        <Loader2 className="h-4 w-4 animate-spin text-[#0D7A73]" />
-                        <span>Loading lessons...</span>
+                      <div className="flex items-center gap-2 py-6 text-xs text-[#516170]">
+                        <Loader2 className="h-4 w-4 animate-spin text-[#159A96]" />
+                        <span>Loading syllabus...</span>
                       </div>
                     ) : lessons.length === 0 ? (
-                      <div className="ab-card rounded-2xl p-8 text-center">
-                        <BookOpen className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
-                        <p className="mt-2 font-bold text-slate-800">No matching lessons</p>
-                        <p className="mt-1 text-sm text-slate-500">
-                          Try clearing your search or switching category.
-                        </p>
+                      <div className="ab-card rounded-lg p-6 text-center text-xs text-[#516170]">
+                        No lessons match your filter.
                       </div>
                     ) : (
-                      lessons.map((lesson) => {
-                        const isSelected = selectedLesson?.id === lesson.id;
-                        const isCompleted = completedLessonIds.has(lesson.id);
-                        return (
-                          <button
-                            key={lesson.id}
-                            type="button"
-                            onClick={() => handleOpenLesson(lesson.id)}
-                            className={`ab-card w-full rounded-2xl p-4 text-left transition-all ${
-                              isSelected
-                                ? 'border-[#0F294A] ring-2 ring-[#0F294A]/20 shadow-sm'
-                                : 'hover:border-slate-300'
-                            }`}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="rounded-lg bg-sky-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#0F294A]">
-                                {lesson.category === 'isl-learning' ? 'ISL' : 'Hospital'}
-                              </span>
-                              {isCompleted && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-[#0D7A73]">
-                                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Completed
+                      <div className="ab-card max-h-[640px] divide-y divide-[#E1E8ED] overflow-y-auto rounded-lg">
+                        {lessons.map((lesson) => {
+                          const isSelected = selectedLesson?.id === lesson.id;
+                          const isCompleted = completedLessonIds.has(lesson.id);
+                          return (
+                            <button
+                              key={lesson.id}
+                              type="button"
+                              onClick={() => handleOpenLesson(lesson.id)}
+                              className={`flex w-full items-start justify-between gap-2 px-4 py-3 text-left transition-colors ${
+                                isSelected
+                                  ? 'bg-[#DDF3F0]'
+                                  : 'bg-[#FFFFFF] hover:bg-[#F3F6F8]'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#637381]">
+                                  {lesson.category === 'isl-learning' ? 'ISL' : 'Hospital'} &middot;{' '}
+                                  {lesson.estimatedMinutes} min
                                 </span>
+                                <p
+                                  className={`mt-0.5 text-sm ${
+                                    isSelected
+                                      ? 'font-semibold text-[#0D6E6B]'
+                                      : 'font-medium text-[#172B3A]'
+                                  }`}
+                                >
+                                  {lesson.title}
+                                </p>
+                              </div>
+                              {isCompleted && (
+                                <CheckCircle2
+                                  className="mt-1 h-4 w-4 shrink-0 text-[#159A96]"
+                                  aria-label="Completed"
+                                />
                               )}
-                            </div>
-                            <h3 className="mt-2 text-base font-bold text-slate-900">
-                              {lesson.title}
-                            </h3>
-                            <p className="mt-1 line-clamp-2 text-xs text-slate-600">
-                              {lesson.description}
-                            </p>
-                            <div className="mt-3 flex items-center gap-3 text-xs font-medium text-slate-500">
-                              <span className="inline-flex items-center gap-1">
-                                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                                {lesson.estimatedMinutes} min
-                              </span>
-                              <span className="capitalize">{lesson.difficultyLevel}</span>
-                            </div>
-                          </button>
-                        );
-                      })
+                            </button>
+                          );
+                        })}
+                      </div>
                     )}
-                  </section>
+                  </aside>
 
-                  {/* Lesson Detail Panel */}
-                  <section className="lg:col-span-7" aria-label="Selected lesson details">
-                    <div className="ab-card sticky top-24 rounded-2xl p-6 shadow-sm">
+                  {/* Editorial Lesson Article Reader */}
+                  <section className="lg:col-span-8" aria-label="Selected lesson reader">
+                    <article className="ab-card rounded-lg p-6 sm:p-8">
                       {lessonDetailLoading ? (
-                        <div className="flex items-center justify-center gap-2 py-12 text-slate-600">
-                          <Loader2 className="h-5 w-5 animate-spin text-[#0D7A73]" />
+                        <div className="flex items-center justify-center gap-2 py-12 text-sm text-[#516170]">
+                          <Loader2 className="h-4 w-4 animate-spin text-[#159A96]" />
                           <span>Loading lesson...</span>
                         </div>
                       ) : !selectedLesson ? (
-                        <div className="py-12 text-center text-slate-500">
-                          Select a lesson from the list to begin.
+                        <div className="py-12 text-center text-sm text-[#516170]">
+                          Select a lesson from the syllabus to begin.
                         </div>
                       ) : (
-                        <div className="space-y-5">
-                          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+                        <div className="space-y-6">
+                          <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E1E8ED] pb-4">
                             <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-full bg-sky-50 px-3 py-0.5 text-xs font-bold text-[#0F294A]">
-                                  {selectedLesson.category === 'isl-learning'
-                                    ? 'Indian Sign Language (ISL)'
-                                    : 'Hospital Communication'}
-                                </span>
-                                <span className="text-xs font-semibold text-slate-500">
-                                  {selectedLesson.estimatedMinutes} min &middot;{' '}
-                                  {selectedLesson.difficultyLevel}
-                                </span>
-                              </div>
-                              <h2 className="mt-2 text-xl font-bold text-[#0F294A]">
+                              <p className="text-xs font-semibold uppercase tracking-wider text-[#0D6E6B]">
+                                {selectedLesson.category === 'isl-learning'
+                                  ? 'Indian Sign Language'
+                                  : 'Hospital Communication'}{' '}
+                                &middot; {selectedLesson.estimatedMinutes} min &middot;{' '}
+                                {selectedLesson.difficultyLevel}
+                              </p>
+                              <h2 className="mt-1.5 text-xl font-semibold text-[#172B3A] sm:text-2xl">
                                 {selectedLesson.title}
                               </h2>
                             </div>
@@ -1208,68 +1112,58 @@ export function KnowledgeHubPage() {
                                   speechSynthesis.speak(text);
                                 }
                               }}
-                              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                              className="ab-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
                             >
-                              <Volume2 className="h-4 w-4 text-[#0D7A73]" aria-hidden="true" />
-                              <span>
-                                {speechSynthesis.isSpeaking ? 'Stop Audio' : 'Listen'}
-                              </span>
+                              <Volume2 className="h-3.5 w-3.5 text-[#159A96]" aria-hidden="true" />
+                              <span>{speechSynthesis.isSpeaking ? 'Stop Audio' : 'Listen'}</span>
                             </button>
-                          </div>
+                          </header>
 
-                          <p className="text-base leading-relaxed text-slate-700">
+                          <p className="text-sm leading-relaxed text-[#172B3A] sm:text-base">
                             {selectedLesson.description}
                           </p>
 
-                          {/* Autism-friendly Predictable Structure Banner */}
+                          {/* Predictable Autism-Friendly Structure */}
                           {selectedLesson.activeSupportMode === 'autism-friendly' &&
                             selectedLesson.predictableStructure && (
-                              <div className="space-y-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-4">
-                                <p className="text-xs font-bold uppercase tracking-wide text-[#0F294A]">
-                                  Predictable Lesson Structure
-                                </p>
-                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                                  <div className="rounded-xl bg-white p-3">
-                                    <p className="text-[11px] font-bold uppercase text-slate-500">
-                                      1. Goal
-                                    </p>
-                                    <p className="mt-1 text-xs font-medium text-slate-800">
-                                      {selectedLesson.predictableStructure.goal}
-                                    </p>
-                                  </div>
-                                  <div className="rounded-xl bg-white p-3">
-                                    <p className="text-[11px] font-bold uppercase text-slate-500">
-                                      2. Visual Cue
-                                    </p>
-                                    <p className="mt-1 text-xs font-medium text-slate-800">
-                                      {selectedLesson.predictableStructure.visualCue}
-                                    </p>
-                                  </div>
-                                  <div className="rounded-xl bg-white p-3">
-                                    <p className="text-[11px] font-bold uppercase text-slate-500">
-                                      3. Sensory Tip
-                                    </p>
-                                    <p className="mt-1 text-xs font-medium text-slate-800">
-                                      {selectedLesson.predictableStructure.sensoryTip}
-                                    </p>
-                                  </div>
+                              <div className="grid grid-cols-1 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED] bg-[#DDF3F0] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                                <div className="p-3.5">
+                                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#637381]">
+                                    1. Goal
+                                  </p>
+                                  <p className="mt-1 text-xs leading-relaxed text-[#172B3A]">
+                                    {selectedLesson.predictableStructure.goal}
+                                  </p>
+                                </div>
+                                <div className="p-3.5">
+                                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#637381]">
+                                    2. Visual Cue
+                                  </p>
+                                  <p className="mt-1 text-xs leading-relaxed text-[#172B3A]">
+                                    {selectedLesson.predictableStructure.visualCue}
+                                  </p>
+                                </div>
+                                <div className="p-3.5">
+                                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#637381]">
+                                    3. Sensory Note
+                                  </p>
+                                  <p className="mt-1 text-xs leading-relaxed text-[#172B3A]">
+                                    {selectedLesson.predictableStructure.sensoryTip}
+                                  </p>
                                 </div>
                               </div>
                             )}
 
-                          {/* Step-by-Step Instructions */}
+                          {/* Clean Numbered Steps */}
                           <div>
-                            <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">
-                              Learning Instructions
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#637381]">
+                              Learning Steps
                             </h3>
-                            <ol className="mt-2.5 space-y-2.5">
+                            <ol className="mt-3 divide-y divide-[#E1E8ED] border-y border-[#E1E8ED]">
                               {selectedLesson.learningInstructions.map((step, index) => (
-                                <li
-                                  key={step}
-                                  className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm text-slate-800"
-                                >
-                                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F294A] text-xs font-bold text-white">
-                                    {index + 1}
+                                <li key={step} className="flex items-start gap-3.5 py-3 text-sm text-[#172B3A]">
+                                  <span className="mt-0.5 font-mono text-xs font-bold text-[#0D6E6B]">
+                                    0{index + 1}
                                   </span>
                                   <span className="leading-relaxed">{step}</span>
                                 </li>
@@ -1277,12 +1171,12 @@ export function KnowledgeHubPage() {
                             </ol>
                           </div>
 
-                          {/* ADHD-friendly One-Activity-at-a-Time Micro Tasks */}
+                          {/* ADHD Micro-Tasks */}
                           {selectedLesson.activeSupportMode === 'adhd-friendly' &&
                             selectedLesson.microTasks?.length > 0 && (
-                              <div className="rounded-2xl border border-teal-200 bg-teal-50/60 p-4">
-                                <p className="text-xs font-bold uppercase tracking-wide text-[#0D7A73]">
-                                  Bite-Sized Micro-Tasks (One Step at a Time)
+                              <div className="rounded-md border border-[#E1E8ED] bg-[#DDF3F0] p-4">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-[#0D6E6B]">
+                                  Bite-Sized Checklist
                                 </p>
                                 <div className="mt-2.5 space-y-2">
                                   {selectedLesson.microTasks.map((task, idx) => {
@@ -1291,7 +1185,7 @@ export function KnowledgeHubPage() {
                                     return (
                                       <label
                                         key={taskKey}
-                                        className="flex cursor-pointer items-center gap-3 rounded-xl bg-white p-3 text-sm font-medium text-slate-800"
+                                        className="flex cursor-pointer items-center gap-2.5 text-sm text-[#172B3A]"
                                       >
                                         <input
                                           type="checkbox"
@@ -1302,9 +1196,9 @@ export function KnowledgeHubPage() {
                                               [taskKey]: !prev[taskKey],
                                             }))
                                           }
-                                          className="h-4 w-4 accent-[#0D7A73]"
+                                          className="h-4 w-4 accent-[#245B85]"
                                         />
-                                        <span className={checked ? 'line-through text-slate-400' : ''}>
+                                        <span className={checked ? 'line-through text-[#637381]' : ''}>
                                           {task}
                                         </span>
                                       </label>
@@ -1314,68 +1208,59 @@ export function KnowledgeHubPage() {
                               </div>
                             )}
 
-                          {/* Verified External Source & Media Notice */}
-                          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
-                            <p className="font-bold text-slate-800">
-                              Source &amp; Attribution:{' '}
+                          {/* Quiet Attribution Footer */}
+                          <div className="border-l-2 border-[#CBD6DF] pl-3.5 text-xs text-[#516170]">
+                            <p className="font-semibold text-[#172B3A]">
                               {selectedLesson.attribution?.organization || 'Accessibility Bridge'}
                             </p>
                             {selectedLesson.attribution?.note && (
-                              <p className="mt-1">{selectedLesson.attribution.note}</p>
+                              <p className="mt-0.5">{selectedLesson.attribution.note}</p>
                             )}
                             {selectedLesson.mediaUrl === null && selectedLesson.sourceUrl && (
-                              <p className="mt-1.5">
-                                Direct video demonstrations are hosted on the official ISLRTC portal:{' '}
-                                <a
-                                  href={selectedLesson.sourceUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 font-bold text-[#0D7A73] hover:underline"
-                                >
-                                  <span>{selectedLesson.sourceUrl}</span>
-                                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                                </a>
-                              </p>
+                              <a
+                                href={selectedLesson.sourceUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-1 inline-flex items-center gap-1 font-semibold text-[#0D6E6B] hover:underline"
+                              >
+                                <span>Open ISLRTC Portal ({selectedLesson.sourceUrl})</span>
+                                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                              </a>
                             )}
                           </div>
 
-                          {/* AI Simplified Lesson View */}
                           {lessonSimplification && (
-                            <div className="rounded-xl border border-sky-200 bg-sky-50/80 p-4">
-                              <p className="text-xs font-bold uppercase tracking-wide text-[#0F294A]">
+                            <div className="rounded-md border border-[#CBD6DF] bg-[#DDF3F0] p-4">
+                              <p className="text-xs font-semibold uppercase tracking-wider text-[#0D6E6B]">
                                 AI Plain-Language Summary
                               </p>
-                              <p className="mt-2 whitespace-pre-line text-sm font-medium leading-relaxed text-slate-900">
+                              <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#172B3A]">
                                 {lessonSimplification.simplifiedText}
                               </p>
                             </div>
                           )}
 
                           {lessonActionNotice && (
-                            <p
-                              className="text-sm font-semibold text-[#0D7A73]"
-                              role="status"
-                            >
+                            <p className="text-xs font-semibold text-[#0D6E6B]" role="status">
                               {lessonActionNotice}
                             </p>
                           )}
 
-                          {/* Action Buttons */}
-                          <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4">
+                          <div className="flex flex-wrap items-center gap-2.5 border-t border-[#E1E8ED] pt-4">
                             <button
                               type="button"
                               onClick={() => handleMarkLessonComplete(selectedLesson.id)}
-                              className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-colors ${
+                              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-4 py-2 text-xs font-semibold transition-colors sm:text-sm ${
                                 completedLessonIds.has(selectedLesson.id)
-                                  ? 'bg-[#0D7A73]'
-                                  : 'bg-[#0F294A] hover:bg-[#173a66]'
+                                  ? 'ab-btn-soft'
+                                  : 'ab-btn-primary'
                               }`}
                             >
                               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                               <span>
                                 {completedLessonIds.has(selectedLesson.id)
                                   ? 'Completed'
-                                  : 'Mark Lesson Complete'}
+                                  : 'Mark Complete'}
                               </span>
                             </button>
 
@@ -1383,9 +1268,9 @@ export function KnowledgeHubPage() {
                               type="button"
                               disabled={lessonSimplifying}
                               onClick={() => handleSimplifyLesson(selectedLesson)}
-                              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-4 py-2 text-sm font-semibold text-[#0F294A] hover:bg-sky-100 disabled:opacity-60"
+                              className="ab-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-4 py-2 text-xs font-semibold disabled:opacity-60 sm:text-sm"
                             >
-                              <Sparkles className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
+                              <Sparkles className="h-4 w-4 text-[#159A96]" aria-hidden="true" />
                               <span>
                                 {lessonSimplifying ? 'Simplifying...' : 'Explain Simply (AI)'}
                               </span>
@@ -1395,16 +1280,16 @@ export function KnowledgeHubPage() {
                               <button
                                 type="button"
                                 onClick={() => handleStartQuiz(selectedLesson.quizId)}
-                                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+                                className="inline-flex min-h-[40px] items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0D6E6B] hover:underline sm:text-sm"
                               >
-                                <Award className="h-4 w-4 text-[#0D7A73]" aria-hidden="true" />
                                 <span>Take Related Quiz</span>
+                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
                             )}
                           </div>
                         </div>
                       )}
-                    </div>
+                    </article>
                   </section>
                 </div>
               </div>
@@ -1413,24 +1298,24 @@ export function KnowledgeHubPage() {
             {/* 3. VISUAL COMMUNICATION CARDS TAB */}
             {activeTab === 'cards' && (
               <section className="space-y-5" aria-labelledby="visual-cards-heading">
-                <div className="ab-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
+                <div className="flex flex-col justify-between gap-4 border-b border-[#E1E8ED] pb-4 sm:flex-row sm:items-center">
                   <div>
-                    <h2 id="visual-cards-heading" className="text-xl font-bold text-[#0F294A]">
+                    <h2 id="visual-cards-heading" className="text-lg font-semibold text-[#172B3A]">
                       Visual Communication Cards
                     </h2>
-                    <p className="mt-1 text-sm text-slate-600">
-                      Show or play clear cards in English, Kannada, and Hindi.
+                    <p className="mt-0.5 text-sm text-[#516170]">
+                      Display or play trilingual phrases in English, Kannada, and Hindi.
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2">
-                      <Languages className="h-4 w-4 text-[#0F294A]" aria-hidden="true" />
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex items-center gap-1.5 rounded-md border border-[#CBD6DF] bg-[#FFFFFF] px-2.5 py-1.5">
+                      <Languages className="h-4 w-4 text-[#159A96]" aria-hidden="true" />
                       <select
                         value={cardLanguage}
                         onChange={(e) => handleCardsLanguageChange(e.target.value)}
                         aria-label="Select card display language"
-                        className="bg-transparent text-sm font-semibold text-slate-800 focus:outline-none"
+                        className="bg-transparent text-xs font-semibold text-[#172B3A] focus:outline-none sm:text-sm"
                       >
                         {LANGUAGE_OPTIONS.map((opt) => (
                           <option key={opt.code} value={opt.code}>
@@ -1444,7 +1329,7 @@ export function KnowledgeHubPage() {
                       value={cardCategoryFilter}
                       onChange={(e) => handleCardsCategoryChange(e.target.value)}
                       aria-label="Filter visual cards by category"
-                      className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none"
+                      className="ab-input rounded-md px-3 py-1.5 text-xs font-semibold sm:text-sm"
                     >
                       {cardCategories.map((cat) => (
                         <option key={cat} value={cat}>
@@ -1457,7 +1342,7 @@ export function KnowledgeHubPage() {
 
                 {cardsError && (
                   <div
-                    className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900"
+                    className="rounded-md border border-[#E8B8B4] bg-[#FDF0EF] px-4 py-3 text-sm font-semibold text-[#9E2A22]"
                     role="alert"
                   >
                     {cardsError}
@@ -1465,58 +1350,53 @@ export function KnowledgeHubPage() {
                 )}
 
                 {cardsLoading ? (
-                  <div className="ab-card flex items-center gap-2 rounded-2xl p-8 text-slate-600">
-                    <Loader2 className="h-5 w-5 animate-spin text-[#0D7A73]" />
+                  <div className="flex items-center gap-2 py-8 text-sm text-[#516170]">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#159A96]" />
                     <span>Loading cards...</span>
                   </div>
                 ) : cards.length === 0 ? (
-                  <div className="ab-card rounded-2xl p-8 text-center text-slate-500">
+                  <p className="py-8 text-center text-sm text-[#516170]">
                     No visual cards found for this filter.
-                  </div>
+                  </p>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 overflow-hidden rounded-lg border border-[#E1E8ED] bg-[#FFFFFF] sm:grid-cols-2 lg:grid-cols-3">
                     {cards.map((card) => {
-                      const Icon = ICON_MAP[card.iconName] || MessageSquare;
+                      const Icon = CARD_ICON_MAP[card.iconName] || MessageSquare;
                       const knText = card.translations?.kn;
                       const hiText = card.translations?.hi;
-                      const spokenText =
-                        card.translations?.[cardLanguage] || card.text;
+                      const spokenText = card.translations?.[cardLanguage] || card.text;
 
                       return (
                         <article
                           key={card.id}
-                          className="ab-card flex flex-col justify-between rounded-2xl p-5 shadow-xs"
+                          className="flex flex-col justify-between border-b border-[#E1E8ED] p-5 sm:border-r lg:[&:nth-child(3n)]:border-r-0"
                         >
                           <div>
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-[#0D7A73]">
-                                <Icon className="h-5 w-5" aria-hidden="true" />
-                              </span>
-                              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                            <div className="flex items-center justify-between gap-2">
+                              <Icon className="h-4 w-4 text-[#159A96]" aria-hidden="true" />
+                              <span className="text-[11px] font-medium text-[#637381]">
                                 {card.category}
                               </span>
                             </div>
 
-                            <h3 className="mt-4 text-lg font-bold text-[#0F294A]">
+                            <h3 className="mt-3 text-base font-semibold text-[#172B3A]">
                               {card.text}
                             </h3>
 
-                            <div className="mt-2 space-y-1 text-sm">
+                            <div className="mt-2 space-y-1 text-xs text-[#516170]">
                               {knText && (
-                                <p className="font-medium text-[#0D7A73]">
-                                  <span className="text-xs font-bold text-slate-500">KN: </span>
-                                  {knText}
+                                <p>
+                                  <span className="font-semibold text-[#0D6E6B]">KN:</span> {knText}
                                 </p>
                               )}
                               {hiText && (
-                                <p className="font-medium text-[#0F294A]">
-                                  <span className="text-xs font-bold text-slate-500">HI: </span>
-                                  {hiText}
+                                <p>
+                                  <span className="font-semibold text-[#0D6E6B]">HI:</span> {hiText}
                                 </p>
                               )}
                             </div>
 
-                            <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
+                            <p className="mt-2 text-xs leading-relaxed text-[#637381]">
                               {card.description}
                             </p>
                           </div>
@@ -1525,9 +1405,9 @@ export function KnowledgeHubPage() {
                             type="button"
                             disabled={!audioEnabled || !speechSynthesis.isSupported}
                             onClick={() => speechSynthesis.speak(spokenText)}
-                            className="mt-4 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                            className="ab-btn-secondary mt-4 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
                           >
-                            <Volume2 className="h-4 w-4 text-[#0D7A73]" aria-hidden="true" />
+                            <Volume2 className="h-3.5 w-3.5 text-[#159A96]" aria-hidden="true" />
                             <span>Speak ({cardLanguage.toUpperCase()})</span>
                           </button>
                         </article>
@@ -1540,18 +1420,17 @@ export function KnowledgeHubPage() {
 
             {/* 4. QUIZZES & PRACTICE TAB */}
             {activeTab === 'quizzes' && (
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Quiz Runner */}
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
                 <section className="space-y-4 lg:col-span-7" aria-labelledby="quizzes-heading">
-                  <div className="ab-card rounded-2xl p-6 shadow-xs">
-                    <h2 id="quizzes-heading" className="text-xl font-bold text-[#0F294A]">
+                  <div className="ab-card rounded-lg p-6">
+                    <h2 id="quizzes-heading" className="text-lg font-semibold text-[#172B3A]">
                       Knowledge Quizzes
                     </h2>
-                    <p className="mt-1 text-sm text-slate-600">
-                      Non-diagnostic beginner checks scored on the server with clear explanations.
+                    <p className="mt-1 text-sm text-[#516170]">
+                      Non-diagnostic readiness checks graded on the backend.
                     </p>
 
-                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                       {quizzes.map((q) => {
                         const active = activeQuiz?.id === q.id;
                         return (
@@ -1559,14 +1438,14 @@ export function KnowledgeHubPage() {
                             key={q.id}
                             type="button"
                             onClick={() => handleStartQuiz(q.id)}
-                            className={`rounded-xl border p-3.5 text-left transition-colors ${
+                            className={`rounded-md border p-3 text-left transition-colors ${
                               active
-                                ? 'border-[#0F294A] bg-sky-50/70 ring-2 ring-[#0F294A]/20'
-                                : 'border-slate-200 bg-white hover:bg-slate-50'
+                                ? 'border-[#159A96] bg-[#DDF3F0]'
+                                : 'border-[#E1E8ED] bg-[#F3F6F8] hover:bg-[#DDF3F0]'
                             }`}
                           >
-                            <p className="text-sm font-bold text-[#0F294A]">{q.title}</p>
-                            <p className="mt-1 text-xs text-slate-500">
+                            <p className="text-xs font-semibold text-[#172B3A]">{q.title}</p>
+                            <p className="mt-1 text-[11px] text-[#637381]">
                               {q.questionCount} questions &middot; {q.estimatedMinutes} min
                             </p>
                           </button>
@@ -1576,7 +1455,7 @@ export function KnowledgeHubPage() {
 
                     {quizError && (
                       <div
-                        className="mt-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900"
+                        className="mt-4 rounded-md border border-[#E8B8B4] bg-[#FDF0EF] px-4 py-2.5 text-xs font-semibold text-[#9E2A22]"
                         role="alert"
                       >
                         {quizError}
@@ -1584,43 +1463,40 @@ export function KnowledgeHubPage() {
                     )}
 
                     {quizLoading ? (
-                      <div className="mt-6 flex items-center gap-2 text-sm font-semibold text-slate-600">
-                        <Loader2 className="h-4 w-4 animate-spin text-[#0D7A73]" />
-                        <span>Loading quiz questions...</span>
+                      <div className="mt-6 flex items-center gap-2 text-sm text-[#516170]">
+                        <Loader2 className="h-4 w-4 animate-spin text-[#159A96]" />
+                        <span>Loading quiz...</span>
                       </div>
                     ) : !activeQuiz ? (
-                      <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
-                        Select a quiz above to begin.
-                      </div>
+                      <p className="mt-6 border-t border-[#E1E8ED] pt-6 text-sm text-[#516170]">
+                        Select a quiz module above to begin.
+                      </p>
                     ) : (
-                      <form onSubmit={handleSubmitQuiz} className="mt-6 space-y-5">
-                        <div className="border-b border-slate-200 pb-3">
-                          <h3 className="text-lg font-bold text-slate-900">
+                      <form onSubmit={handleSubmitQuiz} className="mt-6 space-y-5 border-t border-[#E1E8ED] pt-5">
+                        <div>
+                          <h3 className="text-base font-semibold text-[#172B3A]">
                             {activeQuiz.title}
                           </h3>
-                          <p className="mt-1 text-sm text-slate-600">
+                          <p className="mt-1 text-xs text-[#516170]">
                             {activeQuiz.description}
                           </p>
                         </div>
 
                         {activeQuiz.questions.map((question, qIndex) => (
-                          <fieldset
-                            key={question.id}
-                            className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
-                          >
-                            <legend className="px-1 text-sm font-bold text-[#0F294A]">
+                          <fieldset key={question.id} className="space-y-2 border-t border-[#E1E8ED] pt-4">
+                            <legend className="text-sm font-semibold text-[#172B3A]">
                               {qIndex + 1}. {question.prompt}
                             </legend>
-                            <div className="mt-3 space-y-2">
+                            <div className="space-y-1.5 pt-1">
                               {question.options.map((opt) => {
                                 const selected = quizAnswers[question.id] === opt.id;
                                 return (
                                   <label
                                     key={opt.id}
-                                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                                    className={`flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-2.5 text-sm transition-colors ${
                                       selected
-                                        ? 'border-[#0D7A73] bg-teal-50 text-[#0F294A]'
-                                        : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                                        ? 'border-[#159A96] bg-[#DDF3F0] font-medium text-[#172B3A]'
+                                        : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#DDF3F0]'
                                     }`}
                                   >
                                     <input
@@ -1634,7 +1510,7 @@ export function KnowledgeHubPage() {
                                           [question.id]: opt.id,
                                         }))
                                       }
-                                      className="h-4 w-4 accent-[#0D7A73]"
+                                      className="h-4 w-4 accent-[#245B85]"
                                     />
                                     <span>{opt.text}</span>
                                   </label>
@@ -1647,7 +1523,7 @@ export function KnowledgeHubPage() {
                         <button
                           type="submit"
                           disabled={quizSubmitting}
-                          className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#0D7A73] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#0b655f] disabled:opacity-60"
+                          className="ab-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded-md px-5 py-2 text-sm font-semibold disabled:opacity-60"
                         >
                           {quizSubmitting ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
@@ -1659,40 +1535,29 @@ export function KnowledgeHubPage() {
                       </form>
                     )}
 
-                    {/* Quiz Result */}
                     {quizResult && (
-                      <div className="mt-6 space-y-4 rounded-2xl border-2 border-[#0D7A73] bg-teal-50/50 p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <p className="text-xs font-bold uppercase tracking-wide text-[#0D7A73]">
-                              Quiz Score
-                            </p>
-                            <p className="text-2xl font-bold text-[#0F294A]">
-                              {quizResult.score} / {quizResult.totalQuestions} ({quizResult.percentage}%)
-                            </p>
-                          </div>
-                          <span className="rounded-full bg-[#0D7A73] px-3.5 py-1 text-xs font-bold text-white">
-                            Saved to Progress
+                      <div className="mt-6 space-y-3 rounded-md border border-[#159A96] bg-[#DDF3F0] p-5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <p className="text-lg font-semibold text-[#172B3A]">
+                            Score: {quizResult.score} / {quizResult.totalQuestions} ({quizResult.percentage}%)
+                          </p>
+                          <span className="text-xs font-semibold text-[#0D6E6B]">
+                            Recorded in Progress
                           </span>
                         </div>
-                        <p className="text-sm font-semibold text-slate-800">
-                          {quizResult.feedback}
-                        </p>
+                        <p className="text-sm text-[#172B3A]">{quizResult.feedback}</p>
 
-                        <div className="space-y-2">
+                        <div className="divide-y divide-[#E1E8ED] border-t border-[#E1E8ED] pt-2">
                           {quizResult.results.map((item, idx) => (
-                            <div
-                              key={item.questionId}
-                              className={`rounded-xl border p-3 text-xs ${
-                                item.isCorrect
-                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
-                                  : 'border-amber-300 bg-amber-50 text-amber-950'
-                              }`}
-                            >
-                              <p className="font-bold">
-                                Question {idx + 1}: {item.isCorrect ? 'Correct' : 'Review'}
-                              </p>
-                              <p className="mt-0.5">{item.explanation}</p>
+                            <div key={item.questionId} className="py-2 text-xs">
+                              <span
+                                className={`font-semibold ${
+                                  item.isCorrect ? 'text-[#0D6E6B]' : 'text-[#8A5300]'
+                                }`}
+                              >
+                                Q{idx + 1}: {item.isCorrect ? 'Correct' : 'Review'} —{' '}
+                              </span>
+                              <span className="text-[#516170]">{item.explanation}</span>
                             </div>
                           ))}
                         </div>
@@ -1703,27 +1568,27 @@ export function KnowledgeHubPage() {
 
                 {/* AI Practice Generator */}
                 <section className="lg:col-span-5" aria-labelledby="practice-heading">
-                  <div className="ab-card rounded-2xl p-6 shadow-xs">
-                    <h2 id="practice-heading" className="text-lg font-bold text-[#0F294A]">
+                  <div className="ab-card rounded-lg p-6">
+                    <h2 id="practice-heading" className="text-lg font-semibold text-[#172B3A]">
                       AI Practice Generator
                     </h2>
-                    <p className="mt-1 text-sm text-slate-600">
-                      Generate extra beginner practice questions using Groq AI.
+                    <p className="mt-1 text-xs text-[#516170]">
+                      Generate extra multiple-choice review questions via Groq AI.
                     </p>
 
                     <form onSubmit={handleGeneratePractice} className="mt-4 space-y-3">
                       <div>
                         <label
                           htmlFor="practice-lesson-select"
-                          className="block text-xs font-bold uppercase tracking-wide text-slate-600"
+                          className="block text-xs font-semibold text-[#172B3A]"
                         >
-                          Choose a Lesson
+                          Lesson
                         </label>
                         <select
                           id="practice-lesson-select"
                           value={practiceLessonId}
                           onChange={(e) => setPracticeLessonId(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+                          className="ab-input mt-1 w-full rounded-md px-3 py-2 text-sm"
                         >
                           {lessons.map((l) => (
                             <option key={l.id} value={l.id}>
@@ -1736,7 +1601,7 @@ export function KnowledgeHubPage() {
                       <div>
                         <label
                           htmlFor="practice-custom-topic"
-                          className="block text-xs font-bold uppercase tracking-wide text-slate-600"
+                          className="block text-xs font-semibold text-[#172B3A]"
                         >
                           Or Custom Topic (Optional)
                         </label>
@@ -1745,23 +1610,23 @@ export function KnowledgeHubPage() {
                           type="text"
                           value={practiceTopic}
                           onChange={(e) => setPracticeTopic(e.target.value)}
-                          placeholder="e.g., Asking for pharmacy dosage timing"
-                          className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+                          placeholder="e.g., Asking for pharmacy timing"
+                          className="ab-input mt-1 w-full rounded-md px-3 py-2 text-sm"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="practice-count"
-                          className="block text-xs font-bold uppercase tracking-wide text-slate-600"
+                          className="block text-xs font-semibold text-[#172B3A]"
                         >
-                          Questions (1–5)
+                          Question Count
                         </label>
                         <select
                           id="practice-count"
                           value={practiceCount}
                           onChange={(e) => setPracticeCount(Number(e.target.value))}
-                          className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+                          className="ab-input mt-1 w-full rounded-md px-3 py-2 text-sm"
                         >
                           {[1, 2, 3, 4, 5].map((n) => (
                             <option key={n} value={n}>
@@ -1774,22 +1639,20 @@ export function KnowledgeHubPage() {
                       <button
                         type="submit"
                         disabled={practiceLoading}
-                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F294A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#173a66] disabled:opacity-60"
+                        className="ab-btn-primary inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-60"
                       >
                         {practiceLoading ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
                           <Sparkles className="h-4 w-4" aria-hidden="true" />
                         )}
-                        <span>
-                          {practiceLoading ? 'Generating...' : 'Generate Practice Questions'}
-                        </span>
+                        <span>{practiceLoading ? 'Generating...' : 'Generate Practice'}</span>
                       </button>
                     </form>
 
                     {practiceError && (
                       <div
-                        className="mt-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-900"
+                        className="mt-4 rounded-md border border-[#E8B8B4] bg-[#FDF0EF] px-3.5 py-2.5 text-xs font-semibold text-[#9E2A22]"
                         role="alert"
                       >
                         {practiceError}
@@ -1797,22 +1660,19 @@ export function KnowledgeHubPage() {
                     )}
 
                     {practiceData?.questions?.length > 0 && (
-                      <div className="mt-5 space-y-4">
-                        <p className="text-xs font-bold uppercase tracking-wide text-[#0D7A73]">
-                          Practice: {practiceData.topic}
+                      <div className="mt-5 space-y-4 border-t border-[#E1E8ED] pt-4">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#0D6E6B]">
+                          {practiceData.topic}
                         </p>
                         {practiceData.questions.map((q, idx) => {
                           const picked = practiceSelections[q.id];
                           const answered = picked !== undefined;
                           return (
-                            <div
-                              key={q.id}
-                              className="rounded-xl border border-slate-200 bg-slate-50 p-4"
-                            >
-                              <p className="text-sm font-bold text-slate-900">
+                            <div key={q.id} className="space-y-2 border-b border-[#E1E8ED] pb-4 last:border-b-0">
+                              <p className="text-sm font-semibold text-[#172B3A]">
                                 {idx + 1}. {q.prompt}
                               </p>
-                              <div className="mt-2.5 space-y-1.5">
+                              <div className="space-y-1.5">
                                 {q.options.map((opt, optIdx) => {
                                   const isPicked = picked === optIdx;
                                   const isCorrect = optIdx === q.correctIndex;
@@ -1826,14 +1686,14 @@ export function KnowledgeHubPage() {
                                           [q.id]: optIdx,
                                         }))
                                       }
-                                      className={`w-full rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                                      className={`w-full rounded-md border px-3 py-2 text-left text-xs font-medium transition-colors ${
                                         !answered
-                                          ? 'border-slate-200 bg-white text-slate-800 hover:bg-slate-100'
+                                          ? 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#DDF3F0]'
                                           : isCorrect
-                                            ? 'border-emerald-400 bg-emerald-50 text-emerald-950'
+                                            ? 'border-[#159A96] bg-[#DDF3F0] font-semibold text-[#0D6E6B]'
                                             : isPicked
-                                              ? 'border-rose-300 bg-rose-50 text-rose-900'
-                                              : 'border-slate-200 bg-white text-slate-500'
+                                              ? 'border-[#E8B8B4] bg-[#FDF0EF] text-[#9E2A22]'
+                                              : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#637381]'
                                       }`}
                                     >
                                       {opt}
@@ -1842,7 +1702,7 @@ export function KnowledgeHubPage() {
                                 })}
                               </div>
                               {q.hint && (
-                                <p className="mt-2 text-xs text-slate-500">Hint: {q.hint}</p>
+                                <p className="text-xs text-[#637381]">Hint: {q.hint}</p>
                               )}
                             </div>
                           );
@@ -1856,29 +1716,18 @@ export function KnowledgeHubPage() {
 
             {/* 5. AI ASSISTANT & SIMPLIFIER TAB */}
             {activeTab === 'assistant' && (
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                {/* Ask Learning Assistant */}
-                <section className="ab-card rounded-2xl p-6 shadow-xs" aria-labelledby="ai-ask-heading">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-[#0D7A73]">
-                      <Brain className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h2 id="ai-ask-heading" className="text-lg font-bold text-[#0F294A]">
-                        AI Learning Assistant
-                      </h2>
-                      <p className="text-xs text-slate-600">
-                        Ask about ISL learning, hospital communication, or accessibility tips.
-                      </p>
-                    </div>
-                  </div>
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+                <section className="ab-card rounded-lg p-6" aria-labelledby="ai-ask-heading">
+                  <h2 id="ai-ask-heading" className="text-lg font-semibold text-[#172B3A]">
+                    AI Learning Assistant
+                  </h2>
+                  <p className="mt-1 text-xs text-[#516170]">
+                    Ask questions about Indian Sign Language learning, hospital communication, or study pacing.
+                  </p>
 
                   <form onSubmit={handleAskSubmit} className="mt-4 space-y-3">
                     <div>
-                      <label
-                        htmlFor="ai-ask-topic"
-                        className="block text-xs font-bold uppercase tracking-wide text-slate-600"
-                      >
+                      <label htmlFor="ai-ask-topic" className="block text-xs font-semibold text-[#172B3A]">
                         Topic (Optional)
                       </label>
                       <input
@@ -1887,15 +1736,12 @@ export function KnowledgeHubPage() {
                         value={askTopic}
                         onChange={(e) => setAskTopic(e.target.value)}
                         placeholder="e.g., Indian Sign Language, Registration"
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0F294A] focus:bg-white focus:outline-none"
+                        className="ab-input mt-1 w-full rounded-md px-3 py-2 text-sm"
                       />
                     </div>
 
                     <div>
-                      <label
-                        htmlFor="ai-ask-question"
-                        className="block text-xs font-bold uppercase tracking-wide text-slate-600"
-                      >
+                      <label htmlFor="ai-ask-question" className="block text-xs font-semibold text-[#172B3A]">
                         Your Question
                       </label>
                       <textarea
@@ -1905,7 +1751,7 @@ export function KnowledgeHubPage() {
                         value={askQuestion}
                         onChange={(e) => setAskQuestion(e.target.value)}
                         placeholder="Ask how to practice ISL calmly or communicate at a clinic desk..."
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 p-3.5 text-sm text-slate-900 focus:border-[#0F294A] focus:bg-white focus:outline-none"
+                        className="ab-input mt-1 w-full rounded-md p-3 text-sm"
                       />
                     </div>
 
@@ -1914,7 +1760,7 @@ export function KnowledgeHubPage() {
                         value={askLanguage}
                         onChange={(e) => setAskLanguage(e.target.value)}
                         aria-label="Response language"
-                        className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800"
+                        className="ab-input rounded-md px-3 py-2 text-xs font-semibold sm:text-sm"
                       >
                         {LANGUAGE_OPTIONS.map((opt) => (
                           <option key={opt.code} value={opt.code}>
@@ -1926,7 +1772,7 @@ export function KnowledgeHubPage() {
                       <button
                         type="submit"
                         disabled={askLoading}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0D7A73] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0b655f] disabled:opacity-60"
+                        className="ab-btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-60"
                       >
                         {askLoading ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -1940,7 +1786,7 @@ export function KnowledgeHubPage() {
 
                   {askError && (
                     <div
-                      className="mt-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900"
+                      className="mt-4 rounded-md border border-[#E8B8B4] bg-[#FDF0EF] px-4 py-2.5 text-xs font-semibold text-[#9E2A22]"
                       role="alert"
                     >
                       {askError}
@@ -1949,21 +1795,23 @@ export function KnowledgeHubPage() {
 
                   {askResult && (
                     <div
-                      className={`mt-5 space-y-3 rounded-2xl border p-4 ${
+                      className={`mt-5 space-y-3 rounded-md border p-4 ${
                         askResult.emergencyEscalated
-                          ? 'border-rose-400 bg-rose-50'
-                          : 'border-teal-200 bg-teal-50/50'
+                          ? 'border-[#E8B8B4] bg-[#FDF0EF]'
+                          : 'border-[#CBD6DF] bg-[#DDF3F0]'
                       }`}
                     >
-                      <p className="text-sm font-semibold leading-relaxed text-slate-900">
+                      <p className="text-sm font-semibold leading-relaxed text-[#172B3A]">
                         {askResult.answer}
                       </p>
 
                       {askResult.keySteps?.length > 0 && (
-                        <ol className="space-y-1.5 text-sm text-slate-800">
+                        <ol className="space-y-1 text-sm text-[#172B3A]">
                           {askResult.keySteps.map((step, i) => (
                             <li key={step} className="flex gap-2">
-                              <span className="font-bold text-[#0F294A]">{i + 1}.</span>
+                              <span className="font-mono text-xs font-bold text-[#0D6E6B]">
+                                {i + 1}.
+                              </span>
                               <span>{step}</span>
                             </li>
                           ))}
@@ -1971,46 +1819,31 @@ export function KnowledgeHubPage() {
                       )}
 
                       {askResult.safetyNotice && (
-                        <p className="text-xs font-medium text-slate-600">
-                          {askResult.safetyNotice}
-                        </p>
+                        <p className="text-xs text-[#516170]">{askResult.safetyNotice}</p>
                       )}
                     </div>
                   )}
                 </section>
 
-                {/* AI Text Simplifier */}
-                <section
-                  className="ab-card rounded-2xl p-6 shadow-xs"
-                  aria-labelledby="ai-simplify-heading"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#0F294A]">
-                      <Sparkles className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h2 id="ai-simplify-heading" className="text-lg font-bold text-[#0F294A]">
-                        Plain-Language Text Simplifier
-                      </h2>
-                      <p className="text-xs text-slate-600">
-                        Convert complicated hospital or educational text into short numbered steps.
-                      </p>
-                    </div>
-                  </div>
+                {/* Plain-Language Simplifier */}
+                <section className="ab-card rounded-lg p-6" aria-labelledby="ai-simplify-heading">
+                  <h2 id="ai-simplify-heading" className="text-lg font-semibold text-[#172B3A]">
+                    Plain-Language Text Simplifier
+                  </h2>
+                  <p className="mt-1 text-xs text-[#516170]">
+                    Convert dense educational or clinical text into clear numbered steps.
+                  </p>
 
                   <form onSubmit={handleSimplifySubmit} className="mt-4 space-y-3">
                     <div>
-                      <label
-                        htmlFor="ai-simplify-mode"
-                        className="block text-xs font-bold uppercase tracking-wide text-slate-600"
-                      >
+                      <label htmlFor="ai-simplify-mode" className="block text-xs font-semibold text-[#172B3A]">
                         Backend Endpoint
                       </label>
                       <select
                         id="ai-simplify-mode"
                         value={simplifyEndpointMode}
                         onChange={(e) => setSimplifyEndpointMode(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800"
+                        className="ab-input mt-1 w-full rounded-md px-3 py-2 text-xs font-semibold sm:text-sm"
                       >
                         <option value="knowledge">
                           Knowledge Simplifier (POST /api/knowledge/simplify)
@@ -2022,10 +1855,7 @@ export function KnowledgeHubPage() {
                     </div>
 
                     <div>
-                      <label
-                        htmlFor="ai-simplify-input"
-                        className="block text-xs font-bold uppercase tracking-wide text-slate-600"
-                      >
+                      <label htmlFor="ai-simplify-input" className="block text-xs font-semibold text-[#172B3A]">
                         Text to Simplify
                       </label>
                       <textarea
@@ -2034,8 +1864,8 @@ export function KnowledgeHubPage() {
                         maxLength={2000}
                         value={simplifyInput}
                         onChange={(e) => setSimplifyInput(e.target.value)}
-                        placeholder="Paste complex instructions here (e.g., Please proceed to the outpatient registration counter with your referral slip before 10:00 AM)..."
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 p-3.5 text-sm text-slate-900 focus:border-[#0F294A] focus:bg-white focus:outline-none"
+                        placeholder="Paste instructions here..."
+                        className="ab-input mt-1 w-full rounded-md p-3 text-sm"
                       />
                     </div>
 
@@ -2044,7 +1874,7 @@ export function KnowledgeHubPage() {
                         value={simplifyLanguage}
                         onChange={(e) => setSimplifyLanguage(e.target.value)}
                         aria-label="Simplified output language"
-                        className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800"
+                        className="ab-input rounded-md px-3 py-2 text-xs font-semibold sm:text-sm"
                       >
                         {LANGUAGE_OPTIONS.map((opt) => (
                           <option key={opt.code} value={opt.code}>
@@ -2056,7 +1886,7 @@ export function KnowledgeHubPage() {
                       <button
                         type="submit"
                         disabled={simplifyLoading}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F294A] px-5 py-2 text-sm font-semibold text-white hover:bg-[#173a66] disabled:opacity-60"
+                        className="ab-btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-60"
                       >
                         {simplifyLoading ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -2070,7 +1900,7 @@ export function KnowledgeHubPage() {
 
                   {simplifyError && (
                     <div
-                      className="mt-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900"
+                      className="mt-4 rounded-md border border-[#E8B8B4] bg-[#FDF0EF] px-4 py-2.5 text-xs font-semibold text-[#9E2A22]"
                       role="alert"
                     >
                       {simplifyError}
@@ -2078,22 +1908,22 @@ export function KnowledgeHubPage() {
                   )}
 
                   {simplifyResult && (
-                    <div className="mt-5 space-y-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-4">
+                    <div className="mt-5 space-y-2.5 rounded-md border border-[#CBD6DF] bg-[#DDF3F0] p-4">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wide text-[#0F294A]">
-                          Simplified Steps
+                        <span className="text-xs font-semibold uppercase tracking-wider text-[#0D6E6B]">
+                          Simplified Output
                         </span>
                         <button
                           type="button"
                           disabled={!audioEnabled || !speechSynthesis.isSupported}
                           onClick={() => speechSynthesis.speak(simplifyResult.simplifiedText)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 disabled:opacity-50"
+                          className="ab-btn-secondary inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold disabled:opacity-50"
                         >
-                          <Volume2 className="h-3.5 w-3.5 text-[#0D7A73]" aria-hidden="true" />
+                          <Volume2 className="h-3.5 w-3.5 text-[#159A96]" aria-hidden="true" />
                           <span>Read Aloud</span>
                         </button>
                       </div>
-                      <p className="whitespace-pre-line text-sm font-medium leading-relaxed text-slate-900">
+                      <p className="whitespace-pre-line text-sm leading-relaxed text-[#172B3A]">
                         {simplifyResult.simplifiedText}
                       </p>
                     </div>
@@ -2104,38 +1934,39 @@ export function KnowledgeHubPage() {
 
             {/* 6. PROGRESS & PREFERENCES TAB */}
             {activeTab === 'preferences' && (
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Preferences Form */}
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
                 <section className="lg:col-span-7" aria-labelledby="pref-heading">
-                  <div className="ab-card rounded-2xl p-6 shadow-xs">
-                    <h2 id="pref-heading" className="text-xl font-bold text-[#0F294A]">
-                      Accessibility &amp; Learning Preferences
-                    </h2>
-                    <p className="mt-1 text-sm text-slate-600">
-                      Customize how lessons look and behave. These optional settings do not store
-                      or infer any medical diagnosis.
-                    </p>
-
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => applySupportPreset('adhd')}
-                        className="rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-[#0D7A73] hover:bg-teal-100"
-                      >
-                        Apply Bite-Sized Focus Preset (ADHD-Friendly)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applySupportPreset('autism')}
-                        className="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-[#0F294A] hover:bg-sky-100"
-                      >
-                        Apply Predictable Sensory Preset (Autism-Friendly)
-                      </button>
+                  <div className="ab-card rounded-lg p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E1E8ED] pb-4">
+                      <div>
+                        <h2 id="pref-heading" className="text-lg font-semibold text-[#172B3A]">
+                          Accessibility &amp; Learning Preferences
+                        </h2>
+                        <p className="mt-1 text-xs text-[#516170]">
+                          Optional, non-diagnostic preferences synced with your session.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => applySupportPreset('adhd')}
+                          className="ab-btn-secondary rounded-md px-2.5 py-1.5 text-xs font-semibold"
+                        >
+                          Bite-Sized Preset
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => applySupportPreset('autism')}
+                          className="ab-btn-secondary rounded-md px-2.5 py-1.5 text-xs font-semibold"
+                        >
+                          Sensory-Calm Preset
+                        </button>
+                      </div>
                     </div>
 
                     {prefDraft && (
-                      <form onSubmit={handleSavePreferences} className="mt-5 space-y-4">
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <form onSubmit={handleSavePreferences} className="mt-4 space-y-5">
+                        <div className="divide-y divide-[#E1E8ED] border-b border-[#E1E8ED]">
                           {[
                             {
                               key: 'simplifiedLanguage',
@@ -2160,25 +1991,25 @@ export function KnowledgeHubPage() {
                             {
                               key: 'focusMode',
                               label: 'Focus Mode',
-                              desc: 'Show bite-sized timer & single-task checklists',
+                              desc: 'Show optional focus timer and micro-task checklists',
                             },
                             {
                               key: 'visualInstructions',
                               label: 'Visual Instructions',
-                              desc: 'Highlight visual cues & step blocks',
+                              desc: 'Display predictable step structures and visual cues',
                             },
                           ].map((toggle) => {
                             const checked = Boolean(prefDraft[toggle.key]);
                             return (
                               <label
                                 key={toggle.key}
-                                className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                                className="flex cursor-pointer items-center justify-between gap-4 py-3"
                               >
                                 <div>
-                                  <span className="block text-sm font-bold text-slate-900">
+                                  <span className="block text-sm font-medium text-[#172B3A]">
                                     {toggle.label}
                                   </span>
-                                  <span className="block text-xs text-slate-600">
+                                  <span className="block text-xs text-[#516170]">
                                     {toggle.desc}
                                   </span>
                                 </div>
@@ -2191,7 +2022,7 @@ export function KnowledgeHubPage() {
                                       [toggle.key]: e.target.checked,
                                     }))
                                   }
-                                  className="mt-1 h-5 w-5 accent-[#0D7A73]"
+                                  className="h-4 w-4 accent-[#245B85]"
                                 />
                               </label>
                             );
@@ -2202,7 +2033,7 @@ export function KnowledgeHubPage() {
                           <div>
                             <label
                               htmlFor="pref-language"
-                              className="block text-xs font-bold uppercase tracking-wide text-slate-600"
+                              className="block text-xs font-semibold text-[#172B3A]"
                             >
                               Preferred Language
                             </label>
@@ -2215,7 +2046,7 @@ export function KnowledgeHubPage() {
                                   preferredLanguage: e.target.value,
                                 }))
                               }
-                              className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-900"
+                              className="ab-input mt-1 w-full rounded-md px-3 py-2 text-sm font-medium"
                             >
                               {LANGUAGE_OPTIONS.map((opt) => (
                                 <option key={opt.code} value={opt.code}>
@@ -2228,7 +2059,7 @@ export function KnowledgeHubPage() {
                           <div>
                             <label
                               htmlFor="pref-pace"
-                              className="block text-xs font-bold uppercase tracking-wide text-slate-600"
+                              className="block text-xs font-semibold text-[#172B3A]"
                             >
                               Preferred Learning Pace
                             </label>
@@ -2241,7 +2072,7 @@ export function KnowledgeHubPage() {
                                   preferredLearningPace: e.target.value,
                                 }))
                               }
-                              className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-900"
+                              className="ab-input mt-1 w-full rounded-md px-3 py-2 text-sm font-medium"
                             >
                               <option value="standard">Standard</option>
                               <option value="bite-sized">Bite-sized (ADHD-friendly)</option>
@@ -2252,7 +2083,7 @@ export function KnowledgeHubPage() {
 
                         {prefError && (
                           <div
-                            className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900"
+                            className="rounded-md border border-[#E8B8B4] bg-[#FDF0EF] px-4 py-2.5 text-xs font-semibold text-[#9E2A22]"
                             role="alert"
                           >
                             {prefError}
@@ -2261,7 +2092,7 @@ export function KnowledgeHubPage() {
 
                         {prefSuccess && (
                           <div
-                            className="rounded-xl border border-teal-300 bg-teal-50 px-4 py-3 text-sm font-semibold text-[#0D7A73]"
+                            className="rounded-md border border-[#A8DFD8] bg-[#DDF3F0] px-4 py-2.5 text-xs font-semibold text-[#0D6E6B]"
                             role="status"
                           >
                             {prefSuccess}
@@ -2271,7 +2102,7 @@ export function KnowledgeHubPage() {
                         <button
                           type="submit"
                           disabled={prefSaving}
-                          className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#0F294A] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#173a66] disabled:opacity-60"
+                          className="ab-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded-md px-5 py-2 text-sm font-semibold disabled:opacity-60"
                         >
                           {prefSaving ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
@@ -2287,39 +2118,35 @@ export function KnowledgeHubPage() {
 
                 {/* Progress History */}
                 <section className="lg:col-span-5" aria-labelledby="progress-history-heading">
-                  <div className="ab-card rounded-2xl p-6 shadow-xs">
-                    <h2
-                      id="progress-history-heading"
-                      className="text-lg font-bold text-[#0F294A]"
-                    >
-                      Your Learning Progress
+                  <div className="ab-card rounded-lg p-6">
+                    <h2 id="progress-history-heading" className="text-lg font-semibold text-[#172B3A]">
+                      Progress Log
                     </h2>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Session ID: {sessionId}
+                    <p className="mt-0.5 text-xs text-[#637381]">
+                      Session: {sessionId}
                     </p>
 
-                    <div className="mt-4 space-y-5">
+                    <div className="mt-5 space-y-6">
                       <div>
-                        <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#516170]">
                           Completed Lessons ({completedCount})
                         </h3>
                         {(progress?.completedLessons || []).length === 0 ? (
-                          <p className="mt-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-                            No lessons marked complete yet. Open any lesson and click Mark Lesson
-                            Complete.
+                          <p className="mt-2 text-xs text-[#637381]">
+                            No lessons marked complete yet.
                           </p>
                         ) : (
-                          <ul className="mt-2 space-y-2">
+                          <ul className="mt-2 divide-y divide-[#E1E8ED] border-y border-[#E1E8ED]">
                             {progress.completedLessons.map((item) => {
                               const matched = lessons.find((l) => l.id === item.lessonId);
                               return (
                                 <li
                                   key={item.lessonId}
-                                  className="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50/50 px-3 py-2 text-xs font-semibold text-slate-800"
+                                  className="flex items-center justify-between py-2 text-xs font-medium text-[#172B3A]"
                                 >
                                   <span>{matched?.title || item.lessonId}</span>
                                   <CheckCircle2
-                                    className="h-4 w-4 shrink-0 text-[#0D7A73]"
+                                    className="h-3.5 w-3.5 shrink-0 text-[#159A96]"
                                     aria-hidden="true"
                                   />
                                 </li>
@@ -2330,15 +2157,15 @@ export function KnowledgeHubPage() {
                       </div>
 
                       <div>
-                        <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#516170]">
                           Quiz Attempts ({progress?.quizAttempts?.length || 0})
                         </h3>
                         {(progress?.quizAttempts || []).length === 0 ? (
-                          <p className="mt-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-                            No quiz attempts yet. Try a quiz in the Quizzes &amp; Practice tab.
+                          <p className="mt-2 text-xs text-[#637381]">
+                            No quiz attempts recorded yet.
                           </p>
                         ) : (
-                          <ul className="mt-2 space-y-2">
+                          <ul className="mt-2 divide-y divide-[#E1E8ED] border-y border-[#E1E8ED]">
                             {progress.quizAttempts
                               .slice()
                               .reverse()
@@ -2346,10 +2173,10 @@ export function KnowledgeHubPage() {
                               .map((attempt, idx) => (
                                 <li
                                   key={`${attempt.quizId}-${attempt.recordedAt}-${idx}`}
-                                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+                                  className="flex items-center justify-between py-2 text-xs font-medium text-[#172B3A]"
                                 >
                                   <span>{attempt.quizId}</span>
-                                  <span className="text-[#0D7A73]">
+                                  <span className="font-semibold text-[#0D6E6B]">
                                     {attempt.score}/{attempt.totalQuestions} ({attempt.percentage}%)
                                   </span>
                                 </li>

@@ -1,5 +1,6 @@
 const express = require('express');
 const requestController = require('../controllers/requestController');
+const { requireAuth, requireRole } = require('../middleware/authMiddleware');
 const { aiRateLimiter } = require('../middleware/rateLimiter');
 const { validateRequest } = require('../middleware/validateRequest');
 const {
@@ -12,6 +13,10 @@ const {
 
 const router = express.Router();
 
+// Every communication request endpoint requires a verified Supabase session
+// belonging to one of the authorised demo roles.
+router.use(requireAuth);
+
 router.get(
   '/',
   validateRequest({ query: listRequestsQuerySchema }),
@@ -20,11 +25,12 @@ router.get(
 
 router.post(
   '/',
+  requireRole('patient'),
   validateRequest({ body: createRequestSchema }),
   requestController.createRequest
 );
 
-router.post('/reset', requestController.resetDemoSession);
+router.post('/reset', requireRole('staff'), requestController.resetDemoSession);
 
 router.get(
   '/:id',
@@ -34,18 +40,21 @@ router.get(
 
 router.patch(
   '/:id/respond',
+  requireRole('staff'),
   validateRequest({ params: requestIdParamSchema, body: respondRequestSchema }),
   requestController.respondToRequest
 );
 
 router.post(
   '/:id/confirm',
+  requireRole('patient'),
   validateRequest({ params: requestIdParamSchema }),
   requestController.confirmRequestUnderstanding
 );
 
 router.post(
   '/:id/clarify',
+  requireRole('patient'),
   validateRequest({ params: requestIdParamSchema, body: clarifyRequestSchema }),
   requestController.clarifyRequest
 );

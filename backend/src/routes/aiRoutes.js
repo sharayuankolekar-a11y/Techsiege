@@ -1,5 +1,6 @@
 const express = require('express');
 const aiController = require('../controllers/aiController');
+const { optionalAuth } = require('../middleware/authMiddleware');
 const { aiRateLimiter } = require('../middleware/rateLimiter');
 const { validateRequest } = require('../middleware/validateRequest');
 const {
@@ -14,6 +15,7 @@ router.use(aiRateLimiter);
 
 router.post(
   '/simplify',
+  optionalAuth,
   validateRequest({ body: simplifyTextSchema }),
   aiController.simplifyText
 );

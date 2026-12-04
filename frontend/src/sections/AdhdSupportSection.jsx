@@ -1,16 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  Bell,
   CheckCircle2,
-  Clock,
-  FolderKanban,
-  ListChecks,
   Pause,
   Play,
   Plus,
   RotateCcw,
-  Sparkles,
-  Target,
   Trash2,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
@@ -130,38 +124,37 @@ export function AdhdSupportSection() {
         {/* 1. Focus and Concentration */}
         <section
           aria-labelledby="adhd-focus-heading"
-          className="ab-card rounded-2xl p-6 shadow-xs lg:col-span-5"
+          className="ab-card rounded-lg p-5 sm:p-6 lg:col-span-5"
         >
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-              <Target className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="adhd-focus-heading" className="text-lg font-bold text-[#0F294A]">
-                Focus &amp; Concentration Timer
-              </h2>
-              <p className="text-xs text-slate-500">Short, low-friction focus sprints</p>
-            </div>
+          <div>
+            <h2 id="adhd-focus-heading" className="text-base font-semibold text-[#172B3A]">
+              Focus &amp; Concentration Timer
+            </h2>
+            <p className="mt-0.5 text-xs text-[#516170]">Short, low-friction focus sprints</p>
           </div>
 
-          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 text-center">
-            <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
-              {timerRunning ? 'Focus Session Active' : secondsLeft === 0 ? 'Session Complete' : 'Ready to Start'}
+          <div className="mt-5 rounded-lg border border-[#284973] bg-[#142B4A] p-5 text-center text-[#FFFFFF]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#DDF3F0]">
+              {timerRunning
+                ? 'Focus Session Active'
+                : secondsLeft === 0
+                  ? 'Session Complete'
+                  : 'Ready to Start'}
             </p>
-            <p className="mt-2 font-mono text-4xl font-extrabold tracking-tight text-[#0F294A]">
+            <p className="mt-2 font-mono text-4xl font-bold tracking-tight text-[#FFFFFF]">
               {formattedTime}
             </p>
 
-            <div className="mt-4 flex justify-center gap-2">
+            <div className="mt-4 inline-flex rounded-md border border-[#2C4F7B] bg-[#1B365D] p-0.5">
               {[10, 15, 25].map((mins) => (
                 <button
                   key={mins}
                   type="button"
                   onClick={() => selectPreset(mins)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                  className={`rounded px-3 py-1 text-xs font-semibold transition-colors ${
                     presetMinutes === mins
-                      ? 'bg-[#0F294A] text-white'
-                      : 'border border-slate-300 bg-white text-slate-700'
+                      ? 'bg-[#159A96] text-[#FFFFFF]'
+                      : 'text-[#C6D4E3] hover:text-[#FFFFFF]'
                   }`}
                 >
                   {mins} min
@@ -169,12 +162,12 @@ export function AdhdSupportSection() {
               ))}
             </div>
 
-            <div className="mt-4 flex justify-center gap-2.5">
+            <div className="mt-4 flex justify-center gap-2">
               <button
                 type="button"
                 onClick={() => setTimerRunning((r) => !r)}
                 disabled={secondsLeft === 0}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0D7A73] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0b655f] disabled:bg-slate-300"
+                className="ab-btn-teal inline-flex min-h-[42px] items-center gap-2 rounded-md px-5 py-2 text-sm disabled:opacity-50"
               >
                 {timerRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                 <span>{timerRunning ? 'Pause' : 'Start Focus'}</span>
@@ -183,7 +176,7 @@ export function AdhdSupportSection() {
               <button
                 type="button"
                 onClick={() => selectPreset(presetMinutes)}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-md border border-[#2C4F7B] bg-[#1B365D] px-4 py-2 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#245B85]"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>Reset</span>
@@ -195,31 +188,28 @@ export function AdhdSupportSection() {
         {/* 2. Task Management + 5. Organization */}
         <section
           aria-labelledby="adhd-tasks-heading"
-          className="ab-card rounded-2xl p-6 shadow-xs lg:col-span-7"
+          className="ab-card rounded-lg p-5 sm:p-6 lg:col-span-7"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#0284C7]">
-                <ListChecks className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 id="adhd-tasks-heading" className="text-lg font-bold text-[#0F294A]">
-                  Task Management &amp; Organization
-                </h2>
-                <p className="text-xs text-slate-500">Group tasks into Now, Next, or Later buckets</p>
-              </div>
+            <div>
+              <h2 id="adhd-tasks-heading" className="text-base font-semibold text-[#172B3A]">
+                Task Management &amp; Organization
+              </h2>
+              <p className="mt-0.5 text-xs text-[#516170]">
+                Group tasks into Now, Next, or Later buckets
+              </p>
             </div>
 
-            <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+            <div className="inline-flex rounded-md border border-[#CBD6DF] bg-[#F3F6F8] p-0.5">
               {['All', 'Now', 'Next', 'Later'].map((bucket) => (
                 <button
                   key={bucket}
                   type="button"
                   onClick={() => setPriorityFilter(bucket)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
                     priorityFilter === bucket
-                      ? 'bg-[#0F294A] text-white'
-                      : 'text-slate-600 hover:bg-white'
+                      ? 'bg-[#245B85] text-[#FFFFFF]'
+                      : 'text-[#516170] hover:text-[#172B3A]'
                   }`}
                 >
                   {bucket}
@@ -238,13 +228,13 @@ export function AdhdSupportSection() {
               value={newTaskText}
               onChange={(e) => setNewTaskText(e.target.value)}
               placeholder="Add one clear, small step..."
-              className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F294A] focus:bg-white focus:outline-none"
+              className="ab-input flex-1 rounded-md px-3.5 py-2 text-sm"
             />
             <select
               aria-label="Priority bucket"
               value={newTaskPriority}
               onChange={(e) => setNewTaskPriority(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800"
+              className="ab-input rounded-md px-3 py-2 text-sm font-medium"
             >
               <option value="Now">Now</option>
               <option value="Next">Next</option>
@@ -252,18 +242,18 @@ export function AdhdSupportSection() {
             </select>
             <button
               type="submit"
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#0F294A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#173a66]"
+              className="ab-btn-primary inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md px-4 py-2 text-sm"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add</span>
             </button>
           </form>
 
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
             {visibleTasks.map((task) => (
               <li
                 key={task.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 bg-[#FFFFFF] px-3.5 py-2.5"
               >
                 <button
                   type="button"
@@ -271,28 +261,28 @@ export function AdhdSupportSection() {
                   className="flex flex-1 items-center gap-3 text-left"
                 >
                   <CheckCircle2
-                    className={`h-5 w-5 shrink-0 ${
-                      task.done ? 'text-[#0D7A73]' : 'text-slate-300'
+                    className={`h-4 w-4 shrink-0 ${
+                      task.done ? 'text-[#245B85]' : 'text-[#CBD6DF]'
                     }`}
                     aria-hidden="true"
                   />
                   <span
                     className={`text-sm font-medium ${
-                      task.done ? 'text-slate-400 line-through' : 'text-slate-900'
+                      task.done ? 'text-[#637381] line-through' : 'text-[#172B3A]'
                     }`}
                   >
                     {task.title}
                   </span>
                 </button>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                  <span className="rounded bg-[#DDF3F0] px-2 py-0.5 text-[11px] font-semibold text-[#0D6E6B]">
                     {task.priority}
                   </span>
                   <button
                     type="button"
                     onClick={() => deleteTask(task.id)}
                     aria-label={`Delete task ${task.title}`}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    className="rounded p-1.5 text-[#637381] hover:bg-[#FDF0EF] hover:text-[#9E2A22]"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -306,58 +296,49 @@ export function AdhdSupportSection() {
       {/* Row 2: Time Management + Daily Reminders + Habit Tracking */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {/* 3. Time Management */}
-        <section aria-labelledby="adhd-time-heading" className="ab-card rounded-2xl p-6 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <Clock className="h-5 w-5 text-[#0F294A]" aria-hidden="true" />
-            <h2 id="adhd-time-heading" className="text-base font-bold text-[#0F294A]">
-              Time Management Blocks
-            </h2>
-          </div>
-          <div className="mt-4 space-y-2.5">
+        <section aria-labelledby="adhd-time-heading" className="ab-card rounded-lg p-5 sm:p-6">
+          <h2 id="adhd-time-heading" className="text-base font-semibold text-[#172B3A]">
+            Time Management Blocks
+          </h2>
+          <div className="mt-4 divide-y divide-[#E1E8ED] border-t border-[#E1E8ED]">
             {TIME_BLOCKS.map((block) => (
-              <div
-                key={block.window}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3"
-              >
+              <div key={block.window} className="py-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-[#0D7A73]">
+                  <span className="font-mono text-xs font-semibold text-[#0D6E6B]">
                     {block.window}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                  <span className="rounded bg-[#DDF3F0] px-2 py-0.5 text-[11px] font-medium text-[#516170]">
                     {block.tag}
                   </span>
                 </div>
-                <p className="mt-1 text-sm font-semibold text-slate-900">{block.focus}</p>
+                <p className="mt-1 text-sm font-medium text-[#172B3A]">{block.focus}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* 4. Daily Reminders */}
-        <section aria-labelledby="adhd-reminders-heading" className="ab-card rounded-2xl p-6 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <Bell className="h-5 w-5 text-amber-600" aria-hidden="true" />
-            <h2 id="adhd-reminders-heading" className="text-base font-bold text-[#0F294A]">
-              Daily Reminders
-            </h2>
-          </div>
-          <ul className="mt-4 space-y-2.5">
+        <section aria-labelledby="adhd-reminders-heading" className="ab-card rounded-lg p-5 sm:p-6">
+          <h2 id="adhd-reminders-heading" className="text-base font-semibold text-[#172B3A]">
+            Daily Reminders
+          </h2>
+          <ul className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
             {reminders.map((rem) => (
               <li key={rem.id}>
                 <button
                   type="button"
                   onClick={() => toggleReminder(rem.id)}
-                  className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3 text-left transition-colors ${
+                  className={`flex w-full items-start justify-between gap-3 px-3 py-3 text-left transition-colors ${
                     rem.acknowledged
-                      ? 'border-teal-200 bg-teal-50/60'
-                      : 'border-slate-200 bg-white hover:bg-slate-50'
+                      ? 'bg-[#DDF3F0]/60'
+                      : 'bg-[#FFFFFF] hover:bg-[#F3F6F8]'
                   }`}
                 >
                   <div>
-                    <span className="text-xs font-bold text-[#0284C7]">{rem.time}</span>
+                    <span className="text-xs font-semibold text-[#245B85]">{rem.time}</span>
                     <p
                       className={`text-sm font-medium ${
-                        rem.acknowledged ? 'text-slate-500 line-through' : 'text-slate-900'
+                        rem.acknowledged ? 'text-[#516170] line-through' : 'text-[#172B3A]'
                       }`}
                     >
                       {rem.title}
@@ -365,7 +346,7 @@ export function AdhdSupportSection() {
                   </div>
                   <CheckCircle2
                     className={`mt-0.5 h-4 w-4 shrink-0 ${
-                      rem.acknowledged ? 'text-[#0D7A73]' : 'text-slate-300'
+                      rem.acknowledged ? 'text-[#245B85]' : 'text-[#CBD6DF]'
                     }`}
                     aria-hidden="true"
                   />
@@ -376,20 +357,14 @@ export function AdhdSupportSection() {
         </section>
 
         {/* 6. Habit Tracking */}
-        <section aria-labelledby="adhd-habits-heading" className="ab-card rounded-2xl p-6 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <FolderKanban className="h-5 w-5 text-[#0D7A73]" aria-hidden="true" />
-            <h2 id="adhd-habits-heading" className="text-base font-bold text-[#0F294A]">
-              Habit Tracking
-            </h2>
-          </div>
-          <div className="mt-4 space-y-3">
+        <section aria-labelledby="adhd-habits-heading" className="ab-card rounded-lg p-5 sm:p-6">
+          <h2 id="adhd-habits-heading" className="text-base font-semibold text-[#172B3A]">
+            Habit Tracking
+          </h2>
+          <div className="mt-4 divide-y divide-[#E1E8ED] border-t border-[#E1E8ED]">
             {habits.map((habit) => (
-              <div
-                key={habit.id}
-                className="rounded-xl border border-slate-200 bg-slate-50/60 p-3"
-              >
-                <p className="text-sm font-semibold text-slate-900">{habit.name}</p>
+              <div key={habit.id} className="py-3">
+                <p className="text-sm font-medium text-[#172B3A]">{habit.name}</p>
                 <div className="mt-2 flex items-center gap-1.5">
                   {DAY_LABELS.map((day, idx) => {
                     const checked = habit.days[idx];
@@ -400,10 +375,10 @@ export function AdhdSupportSection() {
                         aria-pressed={checked}
                         aria-label={`${habit.name} on ${day}`}
                         onClick={() => toggleHabitDay(habit.id, idx)}
-                        className={`flex-1 rounded-lg border py-1 text-[11px] font-bold transition-colors ${
+                        className={`flex-1 rounded border py-1 text-[11px] font-semibold transition-colors ${
                           checked
-                            ? 'border-[#0D7A73] bg-[#0D7A73] text-white'
-                            : 'border-slate-300 bg-white text-slate-600'
+                            ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                            : 'border-[#CBD6DF] bg-[#F3F6F8] text-[#516170] hover:bg-[#E8EEF3]'
                         }`}
                       >
                         {day}
@@ -418,29 +393,28 @@ export function AdhdSupportSection() {
       </div>
 
       {/* 7. Productivity Assistance Overview */}
-      <section className="ab-card rounded-2xl p-6 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <Sparkles className="h-5 w-5 text-amber-600" aria-hidden="true" />
-          <h2 className="text-lg font-bold text-[#0F294A]">
+      <section className="space-y-3">
+        <div className="border-b border-[#E1E8ED] pb-2.5">
+          <h2 className="text-base font-semibold text-[#172B3A]">
             Productivity Assistance Guidelines
           </h2>
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm font-bold text-slate-900">Start With 2 Minutes</p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[#E1E8ED] bg-[#E1E8ED] sm:grid-cols-3">
+          <div className="bg-[#FFFFFF] p-5">
+            <p className="text-sm font-semibold text-[#0D6E6B]">Start With 2 Minutes</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#516170]">
               Shrink overwhelming tasks into one physical action that takes two minutes or less.
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm font-bold text-slate-900">Externalize Memory</p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          <div className="bg-[#FFFFFF] p-5">
+            <p className="text-sm font-semibold text-[#0D6E6B]">Externalize Memory</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#516170]">
               Capture appointments, medications, and errands immediately in visible buckets instead of holding them in working memory.
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm font-bold text-slate-900">Transition Buffers</p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          <div className="bg-[#FFFFFF] p-5">
+            <p className="text-sm font-semibold text-[#0D6E6B]">Transition Buffers</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#516170]">
               Leave 5–10 minute buffer blocks between focus sprints and appointments.
             </p>
           </div>

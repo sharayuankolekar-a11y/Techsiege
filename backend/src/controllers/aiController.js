@@ -1,19 +1,32 @@
 const groqAiService = require('../services/groqAiService');
 const requestService = require('../services/requestService');
+const { AppError } = require('../utils/appError');
 
 async function simplifyText(req, res) {
   const { text, language, requestId } = req.validated.body;
+
+  if (requestId && !req.user) {
+    throw new AppError(
+      'Authentication required to save a simplified explanation to a request.',
+      401,
+      'AUTH_REQUIRED'
+    );
+  }
+
   const result = await groqAiService.simplifyText({ text, language });
 
   let updatedRequest = null;
   if (requestId) {
-    updatedRequest = await requestService.saveSimplifiedExplanation(requestId, {
-      simplifiedExplanation: result.simplifiedText,
-      explanationSource: result.source,
-    });
+    updatedRequest = await requestService.saveSimplifiedExplanation(
+      requestId,
+      {
+        simplifiedExplanation: result.simplifiedText,
+        explanationSource: result.source,
+      },
+      req.user
+    );
   }
 
-  // Top-level simplifiedText matches frontend CommunicationContext.jsx contract
   res.status(200).json({
     success: true,
     simplifiedText: result.simplifiedText,

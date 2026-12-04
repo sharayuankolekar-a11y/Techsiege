@@ -20,45 +20,45 @@ export function MessageInput({
   };
 
   return (
-    <div className="ab-card rounded-2xl p-5 shadow-sm sm:p-6">
+    <div className="ab-card rounded-lg p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label
           htmlFor="patient-custom-message"
-          className="text-base font-bold text-slate-900"
+          className="text-sm font-semibold text-[#172B3A]"
         >
           Custom Message or Voice Input
         </label>
-        <span className="text-xs font-semibold text-slate-500" aria-live="polite">
-          {value.length} / {MAX_CHARACTERS} characters
+        <span className="text-xs font-medium text-[#637381]" aria-live="polite">
+          {value.length} / {MAX_CHARACTERS}
         </span>
       </div>
 
       <textarea
         id="patient-custom-message"
-        rows={4}
+        rows={3}
         value={value}
         onChange={handleTextChange}
         placeholder="Type what you want to communicate..."
-        className="mt-3 w-full resize-y rounded-xl border border-slate-300 bg-slate-50/70 p-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#0F294A] focus:bg-white focus:outline-none"
+        className="ab-input mt-2.5 w-full resize-y rounded-md p-3.5 text-sm sm:text-base"
       />
 
-      <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mt-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SpeechControls
           speechRecognition={speechRecognition}
           speechSynthesis={speechSynthesis}
           ttsEnabled={ttsEnabled}
           textToSpeak={previewTextForSpeech}
-          readLabel="Listen to Message"
+          readLabel="Listen"
         />
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onClear}
             disabled={!canSend}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="ab-btn-secondary inline-flex min-h-[42px] items-center gap-1.5 rounded-md px-3.5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Eraser className="h-4 w-4" aria-hidden="true" />
+            <Eraser className="h-4 w-4 text-[#516170]" aria-hidden="true" />
             <span>Clear</span>
           </button>
 
@@ -66,7 +66,7 @@ export function MessageInput({
             type="button"
             onClick={onSend}
             disabled={!canSend}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#0F294A] px-6 py-2.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#173a66] disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="ab-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded-md px-5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             <span>Send Request</span>

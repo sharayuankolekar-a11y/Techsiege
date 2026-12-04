@@ -18,6 +18,8 @@ function getHealth(_req, res) {
       aiConfigured: isAiConfigured(),
       aiProvider: 'groq',
       aiModel: env.groqModel,
+      supabaseConfigured: env.supabaseConfigured,
+      authProvider: 'supabase',
       realtimeSocket: Boolean(io),
       connectedClients: io ? io.engine.clientsCount : 0,
       storageType: storage.type,
