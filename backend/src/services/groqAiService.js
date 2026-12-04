@@ -245,8 +245,42 @@ async function suggestStaffResponses({ message, category = 'General Assistance',
   }
 }
 
+async function createJsonChatCompletion({
+  systemPrompt,
+  userPrompt,
+  temperature = 0.2,
+  maxTokens = 1024,
+  contextLabel = 'response',
+}) {
+  const client = getGroqClient();
+
+  try {
+    const completion = await client.chat.completions.create({
+      model: env.groqModel,
+      temperature,
+      max_tokens: maxTokens,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+    });
+
+    const rawContent = completion?.choices?.[0]?.message?.content || '';
+    const parsed = parseJsonResponse(rawContent, contextLabel);
+
+    return {
+      data: parsed,
+      model: env.groqModel,
+    };
+  } catch (err) {
+    throw mapGroqError(err);
+  }
+}
+
 module.exports = {
   isAiConfigured,
+  createJsonChatCompletion,
   simplifyText,
   translateText,
   suggestStaffResponses,
