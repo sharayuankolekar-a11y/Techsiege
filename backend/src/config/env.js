@@ -39,6 +39,11 @@ const env = {
     '../../',
     process.env.DATA_FILE_PATH || 'data/requests.json'
   ),
+  knowledgeDataFilePath: path.resolve(
+    __dirname,
+    '../../',
+    process.env.KNOWLEDGE_DATA_FILE_PATH || 'data/knowledge-hub.json'
+  ),
 };
 
 module.exports = { env };

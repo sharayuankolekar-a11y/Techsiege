@@ -2,10 +2,12 @@ const http = require('http');
 const { app } = require('./app');
 const { env } = require('./config/env');
 const { initSocket } = require('./config/socket');
+const { initKnowledgeStore } = require('./services/knowledgeStoreService');
 const { initStore } = require('./services/requestService');
 
 async function startServer() {
   await initStore();
+  await initKnowledgeStore();
 
   const server = http.createServer(app);
   initSocket(server);
