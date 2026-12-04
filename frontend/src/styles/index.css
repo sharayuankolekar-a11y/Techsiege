@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --ab-bg: #f6f8fb;
+    --ab-surface: #ffffff;
+    --ab-surface-muted: #f0f4f8;
+    --ab-border: #dce3ec;
+    --ab-text: #0f172a;
+    --ab-text-muted: #475569;
+    --ab-primary: #0f294a;
+    --ab-primary-hover: #173a66;
+    --ab-secondary: #0d7a73;
+    --ab-secondary-hover: #0b655f;
+    --ab-accent: #0284c7;
+    --ab-accent-soft: #e0f2fe;
+    --ab-focus: #0284c7;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  html.high-contrast {
+    --ab-bg: #ffffff;
+    --ab-surface: #ffffff;
+    --ab-surface-muted: #f1f5f9;
+    --ab-border: #0f172a;
+    --ab-text: #000000;
+    --ab-text-muted: #0f172a;
+    --ab-primary: #091d36;
+    --ab-primary-hover: #000000;
+    --ab-secondary: #064e49;
+    --ab-secondary-hover: #042f2e;
+    --ab-accent: #0369a1;
+    --ab-accent-soft: #bae6fd;
+    --ab-focus: #b45309;
+  }
+
+  html.reduce-motion *,
+  html.reduce-motion *::before,
+  html.reduce-motion *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  body {
+    background-color: var(--ab-bg);
+    color: var(--ab-text);
+    margin: 0;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  *:focus-visible {
+    outline: 3px solid var(--ab-focus);
+    outline-offset: 2px;
+  }
+}
+
+.ab-card {
+  background-color: var(--ab-surface);
+  border: 1px solid var(--ab-border);
+}
+
+.ab-glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(240, 249, 255, 0.92));
+  border: 1px solid var(--ab-border);
+}
+
+html.high-contrast .ab-card,
+html.high-contrast .ab-glass {
+  background: #ffffff;
+  border-width: 2px;
+  box-shadow: none !important;
+}
+
+html.high-contrast button,
+html.high-contrast a,
+html.high-contrast input,
+html.high-contrast textarea,
+html.high-contrast select {
+  border-width: 2px;
+}
+
+@keyframes abFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes abGentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.ab-animate-in {
+  animation: abFadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ab-float {
+  animation: abGentleFloat 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ab-animate-in,
+  .ab-float {
+    animation: none !important;
+  }
+}
