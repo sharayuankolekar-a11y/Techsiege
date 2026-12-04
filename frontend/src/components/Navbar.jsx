@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Activity,
   ArrowLeftRight,
+  BookOpen,
   ChevronDown,
   Globe,
   Home,
@@ -84,6 +85,14 @@ export function Navbar({ variant = 'landing' }) {
             </div>
 
             <Link
+              to="/knowledge-hub"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-sm font-semibold text-[#0D7A73] transition-colors hover:bg-teal-100"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Knowledge Hub</span>
+            </Link>
+
+            <Link
               to="/accessibility"
               state={{ from: location.pathname }}
               className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100"
@@ -138,6 +147,14 @@ export function Navbar({ variant = 'landing' }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <Link
+              to="/knowledge-hub"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-sm font-semibold text-[#0D7A73] transition-colors hover:bg-teal-100"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span>Knowledge Hub</span>
+            </Link>
+
             <Link
               to="/accessibility"
               state={{ from: location.pathname }}
@@ -241,6 +258,18 @@ export function Navbar({ variant = 'landing' }) {
           </div>
 
           <NavLink
+            to="/knowledge-hub"
+            className={({ isActive }) =>
+              `inline-flex items-center gap-1.5 text-sm font-semibold transition-colors ${
+                isActive ? 'text-[#0D7A73]' : 'text-slate-600 hover:text-[#0D7A73]'
+              }`
+            }
+          >
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span>Knowledge Hub</span>
+          </NavLink>
+
+          <NavLink
             to="/patient"
             className={({ isActive }) =>
               `text-sm font-semibold transition-colors ${
@@ -312,6 +341,14 @@ export function Navbar({ variant = 'landing' }) {
                 className="rounded-xl px-3 py-2.5 text-base font-semibold text-slate-900 hover:bg-slate-100"
               >
                 Home
+              </Link>
+              <Link
+                to="/knowledge-hub"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-base font-semibold text-[#0D7A73] hover:bg-teal-50"
+              >
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                <span>Knowledge Hub</span>
               </Link>
               <Link
                 to="/patient"

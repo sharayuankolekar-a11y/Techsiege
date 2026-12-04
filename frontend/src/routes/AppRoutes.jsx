@@ -9,6 +9,7 @@ import { DeafblindAccessibilityPage } from '../pages/DeafblindAccessibilityPage'
 import { GeneralHealthPage } from '../pages/GeneralHealthPage';
 import { HeartHealthPage } from '../pages/HeartHealthPage';
 import { KidneyHealthPage } from '../pages/KidneyHealthPage';
+import { KnowledgeHubPage } from '../pages/KnowledgeHubPage';
 import { LandingPage } from '../pages/LandingPage';
 import { PatientDashboard } from '../pages/PatientDashboard';
 import { StaffDashboard } from '../pages/StaffDashboard';
@@ -41,6 +42,7 @@ export function AppRoutes() {
         {/* Existing Communication Bridge & Settings Routes */}
         <Route path="/patient" element={<PatientDashboard />} />
         <Route path="/staff" element={<StaffDashboard />} />
+        <Route path="/knowledge-hub" element={<KnowledgeHubPage />} />
         <Route path="/accessibility" element={<AccessibilitySettingsPage />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
