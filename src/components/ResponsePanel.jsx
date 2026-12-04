@@ -4,15 +4,13 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
-  HelpCircle,
   MessageSquareText,
-  RotateCcw,
   Send,
   Sparkles,
-  Square,
-  Volume2,
 } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
+import ActionCard from './ActionCard';
+import ConfirmationPanel from './ConfirmationPanel';
 
 export function ResponsePanel({
   activeRequest,
@@ -22,6 +20,7 @@ export function ResponsePanel({
   onRequestSimpleExplanation,
   onSubmitClarification,
   onStartNewRequest,
+  language = 'en',
 }) {
   const [showCorrectionBox, setShowCorrectionBox] = useState(false);
   const [correctionText, setCorrectionText] = useState('');
@@ -196,6 +195,8 @@ export function ResponsePanel({
               {activeRequest.staffResponse}
             </p>
 
+            <ActionCard instruction={activeRequest.staffInstructions} className="mt-4" language={language} />
+
             {activeRequest.simplifiedExplanation && (
               <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50/80 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -221,52 +222,17 @@ export function ResponsePanel({
               </p>
             )}
 
-            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <button
-                type="button"
-                onClick={() => onConfirmUnderstand(activeRequest.id)}
-                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-[#0D7A73] px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#0b655f]"
-              >
-                <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>I Understand</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleRepeat}
-                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 transition-colors hover:bg-slate-50"
-              >
-                {speechSynthesis.isSpeaking ? (
-                  <>
-                    <Square className="h-5 w-5 shrink-0 text-[#0F294A]" aria-hidden="true" />
-                    <span>Stop</span>
-                  </>
-                ) : (
-                  <>
-                    <Volume2 className="h-5 w-5 shrink-0 text-[#0F294A]" aria-hidden="true" />
-                    <span>Repeat</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleExplainSimply}
-                disabled={isSimplifying}
-                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-base font-semibold text-[#0F294A] transition-colors hover:bg-sky-100 disabled:opacity-60"
-              >
-                <HelpCircle className="h-5 w-5 shrink-0 text-[#0284C7]" aria-hidden="true" />
-                <span>{isSimplifying ? 'Simplifying...' : 'Explain Simply'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowCorrectionBox((prev) => !prev)}
-                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 transition-colors hover:bg-slate-50"
-              >
-                <RotateCcw className="h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
-                <span>That&apos;s Not What I Meant</span>
-              </button>
+            <div className="mt-6">
+              <ConfirmationPanel
+                language={language}
+                onAction={({ status }) => {
+                  if (status === 'understood') onConfirmUnderstand(activeRequest.id);
+                  if (status === 'repeat_requested') handleRepeat();
+                  if (status === 'needs_rephrasing') handleExplainSimply();
+                  if (status === 'needs_clarification') setShowCorrectionBox(true);
+                }}
+              />
+              {isSimplifying && <p className="mt-2 text-sm text-slate-600" role="status">Preparing a simpler explanation…</p>}
             </div>
           </div>
 

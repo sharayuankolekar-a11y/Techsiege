@@ -25,6 +25,16 @@ const MODE_OPTIONS = {
     ],
   },
 };
+const COPY = {
+  en: { title: 'Choose a service', prompt: 'Select a mode, then choose the help you need.' },
+  kn: { title: 'ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ', prompt: 'ಮೊದಲು ಸೇವೆಯ ಪ್ರಕಾರವನ್ನು, ನಂತರ ಬೇಕಾದ ಸಹಾಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.' },
+  hi: { title: 'सेवा चुनें', prompt: 'पहले सेवा का प्रकार चुनें, फिर ज़रूरी सहायता चुनें।' },
+};
+
+export function getServiceRequestLabel(mode, request, language = 'en') {
+  const item = MODE_OPTIONS[mode]?.requests.find((option) => option.id === request);
+  return item?.labels[language] ?? item?.labels.en ?? '';
+}
 
 export default function ServiceMode({ language = 'en', value, onRequestChange }) {
   const [internalMode, setInternalMode] = useState(null);
@@ -32,9 +42,11 @@ export default function ServiceMode({ language = 'en', value, onRequestChange })
   const mode = value?.mode ?? internalMode;
   const request = value?.request ?? internalRequest;
   const selectedOption = mode ? MODE_OPTIONS[mode] : null;
+  const copy = COPY[language] ?? COPY.en;
 
   function publish(nextMode, nextRequest) {
-    onRequestChange?.({ mode: nextMode, request: nextRequest, language });
+    const requestLabel = getServiceRequestLabel(nextMode, nextRequest, language);
+    onRequestChange?.({ mode: nextMode, request: nextRequest, requestLabel, language });
   }
 
   function chooseMode(nextMode) {
@@ -53,8 +65,8 @@ export default function ServiceMode({ language = 'en', value, onRequestChange })
   return (
     <section className="w-full max-w-5xl space-y-4" aria-labelledby="service-mode-title">
       <div>
-        <h2 id="service-mode-title" className="text-xl font-bold text-slate-950">Choose a service</h2>
-        <p className="mt-1 text-slate-700">Select a mode, then choose the help you need.</p>
+        <h2 id="service-mode-title" className="text-xl font-bold text-slate-950">{copy.title}</h2>
+        <p className="mt-1 text-slate-700">{copy.prompt}</p>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {Object.entries(MODE_OPTIONS).map(([id, item]) => {

@@ -108,7 +108,7 @@ export function CommunicationProvider({ children }) {
   }, [applyNewRequest, applyRequestPatch]);
 
   const sendPatientRequest = useCallback(
-    ({ selectedPictograms = [], customMessage = '', language = 'en' }) => {
+    ({ selectedPictograms = [], customMessage = '', message = '', language = 'en', mode = '', serviceRequest = '' }) => {
       const trimmedCustom = customMessage.trim();
       const pictogramLabels = selectedPictograms.map((item) => item.label);
       const combinedParts = [...pictogramLabels];
@@ -116,7 +116,8 @@ export function CommunicationProvider({ children }) {
         combinedParts.push(trimmedCustom);
       }
 
-      if (combinedParts.length === 0) {
+      const requestMessage = message.trim() || combinedParts.join(' ');
+      if (!requestMessage) {
         return null;
       }
 
@@ -125,7 +126,7 @@ export function CommunicationProvider({ children }) {
 
       const newRequest = {
         id,
-        message: combinedParts.join(' '),
+        message: requestMessage,
         customMessage: trimmedCustom,
         selectedPictograms: selectedPictograms.map((item) => ({
           id: item.id,
@@ -134,6 +135,8 @@ export function CommunicationProvider({ children }) {
         })),
         category: inferCategory(selectedPictograms, trimmedCustom),
         language,
+        mode,
+        serviceRequest,
         createdAt: formatCurrentTime(),
         status: 'pending',
         deliveryStage: 'waiting',
@@ -157,7 +160,7 @@ export function CommunicationProvider({ children }) {
   );
 
   const sendStaffResponse = useCallback(
-    (requestId, responseText) => {
+    (requestId, responseText, staffInstructions = {}) => {
       const trimmed = responseText.trim();
       if (!trimmed) return null;
 
@@ -171,6 +174,7 @@ export function CommunicationProvider({ children }) {
             status: 'responded',
             deliveryStage: 'received',
             staffResponse: trimmed,
+            staffInstructions,
             respondedAt: formatCurrentTime(),
             patientFeedback: null,
             confirmationMessage: '',

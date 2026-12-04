@@ -9,7 +9,9 @@ import {
 } from 'lucide-react';
 import { MessageInput } from '../components/MessageInput';
 import { Navbar } from '../components/Navbar';
-import { PictogramCard } from '../components/PictogramCard';
+import PictogramBoard from '../components/PictogramBoard';
+import ServiceMode, { getServiceRequestLabel } from '../components/ServiceMode';
+import RequestSummary from '../components/RequestSummary';
 import { ResponsePanel } from '../components/ResponsePanel';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { useCommunication } from '../context/CommunicationContext';
@@ -18,7 +20,7 @@ import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 
 export function PatientDashboard() {
-  const { language, speechLocale, ttsEnabled } = useAccessibility();
+  const { language, setLanguage, speechLocale, ttsEnabled } = useAccessibility();
   const {
     activePatientRequest,
     clearActivePatientRequest,
@@ -31,6 +33,8 @@ export function PatientDashboard() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [customMessage, setCustomMessage] = useState('');
   const [sendFeedback, setSendFeedback] = useState('');
+  const [serviceSelection, setServiceSelection] = useState({ mode: null, request: null, requestLabel: '' });
+  const serviceRequestLabel = getServiceRequestLabel(serviceSelection.mode, serviceSelection.request, language);
 
   const selectedPictograms = useMemo(
     () =>
@@ -41,12 +45,12 @@ export function PatientDashboard() {
   );
 
   const composedMessage = useMemo(() => {
-    const parts = selectedPictograms.map((item) => item.label);
+    const parts = selectedPictograms.map((item) => item.messages?.[language] ?? item.label);
     if (customMessage.trim()) {
       parts.push(customMessage.trim());
     }
     return parts.join(' ');
-  }, [selectedPictograms, customMessage]);
+  }, [selectedPictograms, customMessage, language]);
 
   const speechRecognition = useSpeechRecognition({
     language: speechLocale,
@@ -60,15 +64,6 @@ export function PatientDashboard() {
     language: speechLocale,
   });
 
-  const togglePictogram = (option) => {
-    setSendFeedback('');
-    setSelectedIds((prev) =>
-      prev.includes(option.id)
-        ? prev.filter((id) => id !== option.id)
-        : [...prev, option.id]
-    );
-  };
-
   const removePictogram = (id) => {
     setSelectedIds((prev) => prev.filter((item) => item !== id));
   };
@@ -81,12 +76,15 @@ export function PatientDashboard() {
   };
 
   const handleSendRequest = () => {
-    if (!composedMessage.trim()) return;
+    if (!composedMessage.trim() || !serviceSelection.mode || !serviceSelection.request) return;
 
     const created = sendPatientRequest({
       selectedPictograms,
       customMessage,
+      message: composedMessage,
       language,
+      mode: serviceSelection.mode,
+      serviceRequest: serviceRequestLabel,
     });
 
     if (created) {
@@ -95,6 +93,10 @@ export function PatientDashboard() {
       setSendFeedback(`Request ${created.id} sent to hospital staff.`);
       speechSynthesis.stop();
     }
+  };
+
+  const handleReviewRequest = () => {
+    document.getElementById('request-summary')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   const canSend = selectedPictograms.length > 0 || customMessage.trim().length > 0;
@@ -135,31 +137,24 @@ export function PatientDashboard() {
           </p>
         </section>
 
-        {/* A. Pictogram Communication Board */}
-        <section aria-labelledby="pictogram-board-heading">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="pictogram-board-heading"
-              className="text-lg font-bold text-slate-900"
-            >
-              Quick Communication Cards
-            </h2>
-            <span className="text-xs font-semibold text-slate-500">
-              Tap one or more cards to combine needs
-            </span>
-          </div>
+        <PictogramBoard
+          language={language}
+          selectedId={selectedIds[0] ?? null}
+          onLanguageChange={setLanguage}
+          onSelectionChange={(option) => {
+            setSendFeedback('');
+            setSelectedIds([option.id]);
+          }}
+          onConfirm={handleReviewRequest}
+        />
 
-          <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            {COMMUNICATION_OPTIONS.map((option) => (
-              <PictogramCard
-                key={option.id}
-                option={option}
-                isSelected={selectedIds.includes(option.id)}
-                onToggle={togglePictogram}
-              />
-            ))}
-          </div>
-        </section>
+        <ServiceMode
+          language={language}
+          value={serviceSelection}
+          onRequestChange={(selection) => {
+            setServiceSelection(selection);
+          }}
+        />
 
         {/* Selected Message Preview */}
         <section
@@ -231,11 +226,11 @@ export function PatientDashboard() {
 
                   <button
                     type="button"
-                    onClick={handleSendRequest}
+                    onClick={handleReviewRequest}
                     className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#0D7A73] px-5 py-2.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#0b655f]"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />
-                    <span>Send Request</span>
+                    <span>Review Request</span>
                   </button>
                 </div>
               </div>
@@ -258,13 +253,24 @@ export function PatientDashboard() {
           value={customMessage}
           onChange={setCustomMessage}
           onClear={handleClear}
-          onSend={handleSendRequest}
+          onSend={handleReviewRequest}
           speechRecognition={speechRecognition}
           speechSynthesis={speechSynthesis}
           ttsEnabled={ttsEnabled}
           previewTextForSpeech={composedMessage}
           canSend={canSend}
         />
+
+        <div id="request-summary" className="scroll-mt-8">
+          <RequestSummary
+            message={composedMessage}
+            mode={serviceSelection.mode}
+            serviceRequest={serviceRequestLabel}
+            language={language}
+            onConfirm={handleSendRequest}
+            disabled={!canSend}
+          />
+        </div>
 
         {/* E, F. Status & Staff Response Panel */}
         <ResponsePanel
@@ -278,6 +284,7 @@ export function PatientDashboard() {
             clearActivePatientRequest();
             setSendFeedback('');
           }}
+          language={language}
         />
       </main>
     </div>

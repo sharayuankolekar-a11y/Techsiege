@@ -10,6 +10,7 @@ import {
   Send,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import ActionCard from '../components/ActionCard';
 import { RequestCard } from '../components/RequestCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { useCommunication } from '../context/CommunicationContext';
@@ -28,6 +29,7 @@ export function StaffDashboard() {
     () => requests[0]?.id || null
   );
   const [responseDraft, setResponseDraft] = useState('');
+  const [instructionDraft, setInstructionDraft] = useState({ whatToDo: '', whereToGo: '', whatToCarry: '' });
   const [sentConfirmation, setSentConfirmation] = useState('');
 
   useEffect(() => {
@@ -56,6 +58,7 @@ export function StaffDashboard() {
     setSentConfirmation('');
     const target = requests.find((r) => r.id === requestId);
     setResponseDraft(target?.staffResponse || '');
+    setInstructionDraft(target?.staffInstructions || { whatToDo: '', whereToGo: '', whatToCarry: '' });
   };
 
   const handleQuickResponseClick = (quickText) => {
@@ -67,7 +70,7 @@ export function StaffDashboard() {
     event.preventDefault();
     if (!selectedRequest || !responseDraft.trim()) return;
 
-    const updated = sendStaffResponse(selectedRequest.id, responseDraft);
+    const updated = sendStaffResponse(selectedRequest.id, responseDraft, instructionDraft);
     if (updated) {
       setSentConfirmation(
         `Response sent to ${updated.id}. Now visible on the Patient Dashboard.`
@@ -262,6 +265,16 @@ export function StaffDashboard() {
                     </p>
                   </div>
 
+                  {(selectedRequest.mode || selectedRequest.serviceRequest) && (
+                    <div className="rounded-xl border border-teal-200 bg-teal-50 p-4">
+                      <p className="text-xs font-bold uppercase tracking-wide text-teal-900">Requested service</p>
+                      <p className="mt-1 font-semibold text-slate-900">
+                        {selectedRequest.mode === 'hospital' ? 'Hospital' : selectedRequest.mode === 'public_service' ? 'Public service' : ''}
+                        {selectedRequest.serviceRequest ? ` · ${selectedRequest.serviceRequest}` : ''}
+                      </p>
+                    </div>
+                  )}
+
                   {/* Selected Pictograms */}
                   {selectedRequest.selectedPictograms?.length > 0 && (
                     <div>
@@ -325,6 +338,24 @@ export function StaffDashboard() {
 
                   {/* Custom Response Form */}
                   <form onSubmit={handleSendResponse} className="space-y-3">
+                    <fieldset className="space-y-3 rounded-xl border border-slate-200 p-4">
+                      <legend className="px-1 text-sm font-bold text-slate-900">Visual action card (optional)</legend>
+                      {[
+                        ['whereToGo', 'Where to go'],
+                        ['whatToCarry', 'What to carry'],
+                        ['whatToDo', 'What to do'],
+                      ].map(([key, label]) => (
+                        <label key={key} className="block text-sm font-semibold text-slate-800">
+                          {label}
+                          <input
+                            value={instructionDraft[key]}
+                            onChange={(event) => setInstructionDraft((current) => ({ ...current, [key]: event.target.value }))}
+                            className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base font-normal"
+                          />
+                        </label>
+                      ))}
+                      <ActionCard instruction={instructionDraft} />
+                    </fieldset>
                     <label
                       htmlFor="staff-response-textarea"
                       className="block text-sm font-bold text-slate-900"
