@@ -173,3 +173,143 @@ html.high-contrast textarea,
 html.high-contrast select {
   border-width: 2px;
 }
+
+.ab-hero-gradient {
+  background: linear-gradient(135deg, #142B4A 0%, #1B3B66 56%, #224B77 100%);
+}
+
+@keyframes abHeroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes abHeroFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes abReadyPulse {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes abBadgeGentle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes abEcgFlow {
+  0% {
+    stroke-dashoffset: 180;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ab-hero-enter {
+  animation: abHeroFadeUp 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ab-badge-gentle {
+  animation: abBadgeGentle 4.5s ease-in-out infinite;
+}
+
+.ab-hero-float {
+  animation: abHeroFloat 6.5s ease-in-out infinite;
+}
+
+.ab-ready-dot {
+  animation: abReadyPulse 2.6s ease-in-out infinite;
+}
+
+.ab-ecg-flow {
+  stroke-dasharray: 120 60;
+  animation: abEcgFlow 4.2s linear infinite;
+}
+
+.ab-hero-cta {
+  transition: transform 220ms ease, background-color 200ms ease, border-color 200ms ease, box-shadow 220ms ease;
+}
+
+.ab-hero-cta:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+}
+
+.ab-hero-mini-card {
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.ab-hero-mini-card:hover {
+  transform: translateY(-3px);
+  border-color: #A8DFD8;
+  box-shadow: 0 6px 16px rgba(20, 43, 74, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ab-hero-enter,
+  .ab-badge-gentle,
+  .ab-hero-float,
+  .ab-ready-dot,
+  .ab-ecg-flow {
+    animation: none !important;
+  }
+
+  .ab-ecg-flow {
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .ab-hero-cta,
+  .ab-hero-mini-card {
+    transition: none !important;
+  }
+
+  .ab-hero-cta:hover:not(:disabled),
+  .ab-hero-mini-card:hover {
+    transform: none !important;
+  }
+}
+
+html.reduce-motion .ab-hero-enter,
+html.reduce-motion .ab-badge-gentle,
+html.reduce-motion .ab-hero-float,
+html.reduce-motion .ab-ready-dot,
+html.reduce-motion .ab-ecg-flow {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+html.reduce-motion .ab-ecg-flow {
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+}
+
+html.reduce-motion .ab-hero-cta:hover:not(:disabled),
+html.reduce-motion .ab-hero-mini-card:hover {
+  transform: none !important;
+}

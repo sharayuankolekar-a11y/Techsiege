@@ -3,14 +3,195 @@ const path = require('path');
 const {
   COMMUNICATION_OPTIONS,
   INITIAL_DEMO_REQUESTS,
+  QUICK_RESPONSE_TRANSLATIONS,
 } = require('../config/constants');
 const { env } = require('../config/env');
 const { emitEvent } = require('../config/socket');
 const { getSupabaseAdmin } = require('../config/supabase');
+const groqAiService = require('./groqAiService');
 const { AppError } = require('../utils/appError');
 const { formatDisplayTime, sanitizeText } = require('../utils/sanitize');
 
 const OPTION_BY_ID = new Map(COMMUNICATION_OPTIONS.map((item) => [item.id, item]));
+const MAX_TRANSLATION_CACHE = 300;
+const translationCache = new Map();
+
+function getTranslationCacheKey(sourceLang, targetLang, text) {
+  return `${sourceLang}->${targetLang}:${text}`;
+}
+
+function setCachedTranslation(key, value) {
+  if (translationCache.size >= MAX_TRANSLATION_CACHE) {
+    const oldestKey = translationCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      translationCache.delete(oldestKey);
+    }
+  }
+  translationCache.set(key, value);
+}
+
+function lookupStaticTranslation(text, sourceLanguage, targetLanguage) {
+  const trimmed = (text || '').trim();
+  if (!trimmed || sourceLanguage === targetLanguage) {
+    return trimmed;
+  }
+
+  if (sourceLanguage === 'en' && QUICK_RESPONSE_TRANSLATIONS[trimmed]?.[targetLanguage]) {
+    return QUICK_RESPONSE_TRANSLATIONS[trimmed][targetLanguage];
+  }
+
+  if (targetLanguage === 'en') {
+    for (const [enText, translations] of Object.entries(QUICK_RESPONSE_TRANSLATIONS)) {
+      if (translations?.[sourceLanguage] === trimmed) {
+        return enText;
+      }
+    }
+  }
+
+  for (const option of COMMUNICATION_OPTIONS) {
+    const sourceText =
+      option.translations?.[sourceLanguage] || (sourceLanguage === 'en' ? option.label : '');
+    if (sourceText === trimmed) {
+      return option.translations?.[targetLanguage] || (targetLanguage === 'en' ? option.label : '');
+    }
+  }
+
+  return '';
+}
+
+async function translateWithCache({ text, sourceLanguage = 'auto', targetLanguage = 'en' }) {
+  const clean = sanitizeText(text, 1000);
+  if (!clean || sourceLanguage === targetLanguage) {
+    return { text: clean, status: 'success' };
+  }
+
+  const staticHit = lookupStaticTranslation(clean, sourceLanguage, targetLanguage);
+  if (staticHit) {
+    return { text: staticHit, status: 'success' };
+  }
+
+  const cacheKey = getTranslationCacheKey(sourceLanguage, targetLanguage, clean);
+  if (translationCache.has(cacheKey)) {
+    return { text: translationCache.get(cacheKey), status: 'success' };
+  }
+
+  if (!groqAiService.isAiConfigured()) {
+    return { text: '', status: 'unavailable' };
+  }
+
+  try {
+    const result = await groqAiService.translateText({
+      text: clean,
+      sourceLanguage,
+      targetLanguage,
+    });
+    const translated = sanitizeText(result?.translatedText || '', 1500);
+    if (!translated) {
+      return { text: '', status: 'unavailable' };
+    }
+    setCachedTranslation(cacheKey, translated);
+    return { text: translated, status: 'success' };
+  } catch {
+    return { text: '', status: 'unavailable' };
+  }
+}
+
+async function enrichRequestTranslations(request) {
+  if (!request) return request;
+
+  const lang = request.language || 'en';
+  const pictograms = Array.isArray(request.selectedPictograms) ? request.selectedPictograms : [];
+
+  const nativePictogramLabels = pictograms
+    .map((pic) => OPTION_BY_ID.get(pic.id)?.translations?.[lang] || pic.label)
+    .filter(Boolean);
+  const englishPictogramLabels = pictograms
+    .map((pic) => OPTION_BY_ID.get(pic.id)?.label || pic.label)
+    .filter(Boolean);
+
+  let originalMessage = request.message || '';
+  let translatedForStaff = '';
+  let requestTranslationStatus = 'not_needed';
+  let translatedStaffResponse = '';
+  let staffResponseTranslationStatus = 'not_needed';
+  let clarificationTranslatedForStaff = '';
+  let clarificationTranslationStatus = 'not_needed';
+
+  if (lang !== 'en') {
+    const nativeParts = [...nativePictogramLabels];
+    if (request.customMessage) {
+      nativeParts.push(request.customMessage);
+    }
+    if (nativeParts.length > 0) {
+      originalMessage = nativeParts.join(' ');
+    }
+
+    if (request.customMessage) {
+      const translatedCustomResult = await translateWithCache({
+        text: request.customMessage,
+        sourceLanguage: lang,
+        targetLanguage: 'en',
+      });
+      if (translatedCustomResult.status === 'success' && translatedCustomResult.text) {
+        translatedForStaff = [...englishPictogramLabels, translatedCustomResult.text].join(' ');
+        requestTranslationStatus = 'success';
+      } else {
+        translatedForStaff = '';
+        requestTranslationStatus = 'unavailable';
+      }
+    } else if (englishPictogramLabels.length > 0) {
+      translatedForStaff = englishPictogramLabels.join(' ');
+      requestTranslationStatus = 'success';
+    } else if (request.message) {
+      const messageResult = await translateWithCache({
+        text: request.message,
+        sourceLanguage: lang,
+        targetLanguage: 'en',
+      });
+      translatedForStaff = messageResult.status === 'success' ? messageResult.text : '';
+      requestTranslationStatus = messageResult.status;
+    }
+
+    if (request.staffResponse) {
+      const staffResponseResult = await translateWithCache({
+        text: request.staffResponse,
+        sourceLanguage: 'en',
+        targetLanguage: lang,
+      });
+      translatedStaffResponse =
+        staffResponseResult.status === 'success' ? staffResponseResult.text : '';
+      staffResponseTranslationStatus = staffResponseResult.status;
+    }
+
+    if (request.clarificationNote) {
+      const clarificationResult = await translateWithCache({
+        text: request.clarificationNote,
+        sourceLanguage: lang,
+        targetLanguage: 'en',
+      });
+      clarificationTranslatedForStaff =
+        clarificationResult.status === 'success' ? clarificationResult.text : '';
+      clarificationTranslationStatus = clarificationResult.status;
+    }
+  }
+
+  const repeatRequested = Boolean(
+    request.confirmationMessage && /repeat/i.test(request.confirmationMessage)
+  );
+
+  return {
+    ...request,
+    originalMessage,
+    translatedForStaff,
+    requestTranslationStatus,
+    translatedStaffResponse,
+    translatedResponseLanguage: translatedStaffResponse ? lang : '',
+    staffResponseTranslationStatus,
+    clarificationTranslatedForStaff,
+    clarificationTranslationStatus,
+    repeatRequested,
+  };
+}
 
 let state = {
   initialized: false,
@@ -342,8 +523,9 @@ async function listRequests({ status = 'all', category, search } = {}, actor) {
 
     const mapped = (data || []).map(mapDbRowToRequest);
     const filtered = applyListFilters(mapped, { status, category, search });
+    const enriched = await Promise.all(filtered.map(enrichRequestTranslations));
     return {
-      requests: filtered,
+      requests: enriched,
       stats: computeStats(mapped),
     };
   }
@@ -353,8 +535,10 @@ async function listRequests({ status = 'all', category, search } = {}, actor) {
       ? state.requests
       : state.requests.filter((item) => item.patientId === actor.id);
 
+  const filtered = applyListFilters(scoped, { status, category, search });
+  const enriched = await Promise.all(filtered.map(enrichRequestTranslations));
   return {
-    requests: applyListFilters(scoped, { status, category, search }),
+    requests: enriched,
     stats: computeStats(scoped),
   };
 }
@@ -380,7 +564,7 @@ async function getRequestById(id, actor) {
 
     const mapped = mapDbRowToRequest(data);
     assertCanAccessRequest(mapped, actor);
-    return mapped;
+    return enrichRequestTranslations(mapped);
   }
 
   const request = state.requests.find((item) => item.id === id);
@@ -388,7 +572,7 @@ async function getRequestById(id, actor) {
     throw new AppError(`Request "${id}" was not found.`, 404, 'REQUEST_NOT_FOUND');
   }
   assertCanAccessRequest(request, actor);
-  return request;
+  return enrichRequestTranslations(request);
 }
 
 async function createRequest(
@@ -452,7 +636,7 @@ async function createRequest(
       handleSupabaseError(error, 'creating request');
     }
 
-    const created = mapDbRowToRequest(data);
+    const created = await enrichRequestTranslations(mapDbRowToRequest(data));
     emitEvent('request:created', { request: created }, created.patientId);
     return created;
   }
@@ -486,8 +670,9 @@ async function createRequest(
   state.requests = [newRequest, ...state.requests];
   await persistToDisk();
 
-  emitEvent('request:created', { request: newRequest, stats: computeStats(state.requests) }, newRequest.patientId);
-  return newRequest;
+  const enrichedNewRequest = await enrichRequestTranslations(newRequest);
+  emitEvent('request:created', { request: enrichedNewRequest, stats: computeStats(state.requests) }, enrichedNewRequest.patientId);
+  return enrichedNewRequest;
 }
 
 async function respondToRequest(id, { staffResponse }, actor) {
@@ -530,7 +715,7 @@ async function respondToRequest(id, { staffResponse }, actor) {
       handleSupabaseError(error, 'saving staff response');
     }
 
-    const updated = mapDbRowToRequest(data);
+    const updated = await enrichRequestTranslations(mapDbRowToRequest(data));
     emitEvent('request:updated', { request: updated }, updated.patientId);
     return updated;
   }
@@ -557,8 +742,9 @@ async function respondToRequest(id, { staffResponse }, actor) {
   state.requests[index] = updated;
   await persistToDisk();
 
-  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) }, updated.patientId);
-  return updated;
+  const enrichedUpdated = await enrichRequestTranslations(updated);
+  emitEvent('request:updated', { request: enrichedUpdated, stats: computeStats(state.requests) }, enrichedUpdated.patientId);
+  return enrichedUpdated;
 }
 
 async function confirmUnderstanding(id, actor) {
@@ -599,7 +785,7 @@ async function confirmUnderstanding(id, actor) {
       handleSupabaseError(error, 'confirming patient understanding');
     }
 
-    const updated = mapDbRowToRequest(data);
+    const updated = await enrichRequestTranslations(mapDbRowToRequest(data));
     emitEvent('request:updated', { request: updated }, updated.patientId);
     return updated;
   }
@@ -614,8 +800,68 @@ async function confirmUnderstanding(id, actor) {
   state.requests[index] = updated;
   await persistToDisk();
 
-  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) }, updated.patientId);
-  return updated;
+  const enrichedUpdated = await enrichRequestTranslations(updated);
+  emitEvent('request:updated', { request: enrichedUpdated, stats: computeStats(state.requests) }, enrichedUpdated.patientId);
+  return enrichedUpdated;
+}
+
+async function requestRepeat(id, actor) {
+  assertAuthorizedActor(actor);
+  if (actor.role !== 'patient') {
+    throw new AppError(
+      'Only the owning patient can request repeat playback.',
+      403,
+      'FORBIDDEN_ROLE'
+    );
+  }
+
+  const existing = await getRequestById(id, actor);
+  if (!existing.staffResponse) {
+    throw new AppError(
+      'Cannot request repeat before staff has sent a response.',
+      400,
+      'NO_STAFF_RESPONSE'
+    );
+  }
+
+  const repeatMessage =
+    existing.patientFeedback === 'understood' && existing.confirmationMessage
+      ? `${existing.confirmationMessage.replace(/\s*\(Repeat replayed\)$/i, '')} (Repeat replayed)`
+      : 'Visitor requested repeat / audio replay of staff response.';
+
+  if (env.supabaseConfigured) {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('communication_requests')
+      .update({
+        confirmation_message: repeatMessage,
+      })
+      .eq('id', id)
+      .eq('patient_id', actor.id)
+      .select('*')
+      .single();
+
+    if (error) {
+      handleSupabaseError(error, 'recording repeat request');
+    }
+
+    const updated = await enrichRequestTranslations(mapDbRowToRequest(data));
+    emitEvent('request:updated', { request: updated }, updated.patientId);
+    return updated;
+  }
+
+  const index = state.requests.findIndex((item) => item.id === id);
+  const updated = {
+    ...state.requests[index],
+    confirmationMessage: repeatMessage,
+  };
+
+  state.requests[index] = updated;
+  await persistToDisk();
+
+  const enrichedUpdated = await enrichRequestTranslations(updated);
+  emitEvent('request:updated', { request: enrichedUpdated, stats: computeStats(state.requests) }, enrichedUpdated.patientId);
+  return enrichedUpdated;
 }
 
 async function submitClarification(id, { clarificationNote }, actor) {
@@ -657,7 +903,7 @@ async function submitClarification(id, { clarificationNote }, actor) {
       handleSupabaseError(error, 'submitting clarification');
     }
 
-    const updated = mapDbRowToRequest(data);
+    const updated = await enrichRequestTranslations(mapDbRowToRequest(data));
     emitEvent('request:updated', { request: updated }, updated.patientId);
     return updated;
   }
@@ -676,8 +922,9 @@ async function submitClarification(id, { clarificationNote }, actor) {
   state.requests[index] = updated;
   await persistToDisk();
 
-  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) }, updated.patientId);
-  return updated;
+  const enrichedUpdated = await enrichRequestTranslations(updated);
+  emitEvent('request:updated', { request: enrichedUpdated, stats: computeStats(state.requests) }, enrichedUpdated.patientId);
+  return enrichedUpdated;
 }
 
 async function saveSimplifiedExplanation(
@@ -708,7 +955,7 @@ async function saveSimplifiedExplanation(
       handleSupabaseError(error, 'saving simplified explanation');
     }
 
-    const updated = mapDbRowToRequest(data);
+    const updated = await enrichRequestTranslations(mapDbRowToRequest(data));
     emitEvent('request:updated', { request: updated }, updated.patientId);
     return updated;
   }
@@ -723,8 +970,9 @@ async function saveSimplifiedExplanation(
   state.requests[index] = updated;
   await persistToDisk();
 
-  emitEvent('request:updated', { request: updated, stats: computeStats(state.requests) }, updated.patientId);
-  return updated;
+  const enrichedUpdated = await enrichRequestTranslations(updated);
+  emitEvent('request:updated', { request: enrichedUpdated, stats: computeStats(state.requests) }, enrichedUpdated.patientId);
+  return enrichedUpdated;
 }
 
 async function deleteRequest(id, actor) {
@@ -740,15 +988,20 @@ async function deleteRequest(id, actor) {
 
   if (env.supabaseConfigured) {
     const supabase = getSupabaseAdmin();
-    const { error } = await supabase
+    const { data: deletedRows, error } = await supabase
       .from('communication_requests')
       .delete()
       .eq('id', id)
-      .eq('patient_id', actor.id);
+      .eq('patient_id', actor.id)
+      .select('id');
     if (error) {
       handleSupabaseError(error, 'deleting request');
     }
+    if (!deletedRows || deletedRows.length === 0) {
+      throw new AppError(`Request "${id}" could not be deleted.`, 404, 'REQUEST_NOT_FOUND');
+    }
 
+    translationCache.clear();
     emitEvent('request:deleted', { id: existing.id }, existing.patientId);
     return existing;
   }
@@ -757,6 +1010,7 @@ async function deleteRequest(id, actor) {
   const [removed] = state.requests.splice(index, 1);
   await persistToDisk();
 
+  translationCache.clear();
   emitEvent('request:deleted', { id: removed.id, stats: computeStats(state.requests) }, removed.patientId);
   return removed;
 }
@@ -783,11 +1037,13 @@ async function resetSession(actor) {
       handleSupabaseError(delErr, 'resetting demo samples');
     }
 
-    const { data: patientProfile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('email', env.authorizedPatientEmail)
-      .maybeSingle();
+    const { data: patientProfile } = env.authorizedPatientEmail
+      ? await supabase
+          .from('profiles')
+          .select('id')
+          .eq('email', env.authorizedPatientEmail)
+          .maybeSingle()
+      : { data: null };
 
     if (patientProfile?.id && INITIAL_DEMO_REQUESTS[0]) {
       const sample = INITIAL_DEMO_REQUESTS[0];
@@ -854,9 +1110,11 @@ module.exports = {
   createRequest,
   respondToRequest,
   confirmUnderstanding,
+  requestRepeat,
   submitClarification,
   saveSimplifiedExplanation,
   deleteRequest,
   resetSession,
   getStorageInfo,
+  translateWithCache,
 };

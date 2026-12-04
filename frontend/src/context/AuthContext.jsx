@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
@@ -79,12 +80,14 @@ async function verifySessionWithBackend(accessToken, requiredRole = null) {
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [user, setUser] = useState(null);
+  const userRef = useRef(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [authError, setAuthError] = useState('');
   const [isStaffReauthError, setIsStaffReauthError] = useState(false);
 
   const syncVerifiedSession = useCallback(async (nextSession) => {
     if (!nextSession?.access_token) {
+      userRef.current = null;
       setSession(null);
       setUser(null);
       setLoading(false);
@@ -92,13 +95,16 @@ export function AuthProvider({ children }) {
     }
 
     const requiredRole = isStaffReauthActive() ? 'staff' : null;
-    setLoading(true);
+    if (!userRef.current) {
+      setLoading(true);
+    }
     try {
       const verifiedUser = await verifySessionWithBackend(
         nextSession.access_token,
         requiredRole
       );
       clearStaffReauthScope();
+      userRef.current = verifiedUser;
       setSession(nextSession);
       setUser(verifiedUser);
       setAuthError('');
@@ -114,6 +120,7 @@ export function AuthProvider({ children }) {
             // Ignore signOut cleanup errors
           }
         }
+        userRef.current = null;
         setSession(null);
         setUser(null);
       }
@@ -157,6 +164,7 @@ export function AuthProvider({ children }) {
       async (event, nextSession) => {
         if (!mounted) return;
         if (event === 'SIGNED_OUT') {
+          userRef.current = null;
           setSession(null);
           setUser(null);
           setLoading(false);

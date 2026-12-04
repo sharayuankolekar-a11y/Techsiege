@@ -36,6 +36,15 @@ const listCardsQuerySchema = z.object({
   language: z.enum(VALID_LANGUAGES).optional(),
 });
 
+const ttsQuerySchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, 'Text is required.')
+    .max(300, 'Text cannot exceed 300 characters.'),
+  lang: z.enum(VALID_LANGUAGES).optional().default('en'),
+});
+
 const listQuizzesQuerySchema = z.object({
   category: z
     .string()
@@ -227,6 +236,7 @@ module.exports = {
   listLessonsQuerySchema,
   getLessonQuerySchema,
   listCardsQuerySchema,
+  ttsQuerySchema,
   listQuizzesQuerySchema,
   submitQuizSchema,
   aiAskSchema,

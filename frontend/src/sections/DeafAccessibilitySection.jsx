@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom';
 import {
   BookOpen,
   CheckCircle2,
+  ExternalLink,
+  Hand,
   Send,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
+import { SupportNoticeBanner } from '../components/SupportNoticeBanner';
 import { DEAF_AI_CONTRACT } from '../services/ai/deafAiService';
 import { SIGN_LANGUAGE_AI_CONTRACT } from '../services/ai/signLanguageAiService';
 import {
@@ -79,6 +82,12 @@ export function DeafAccessibilitySection() {
 
   return (
     <div className="space-y-8">
+      <SupportNoticeBanner
+        tone="info"
+        title="Visual-First Communication & Sign Language Reference"
+        description="Use large-type phrase displays, live text exchange, flash-free visual alerts, and structured fingerspelling guides. For verified ISL video demonstrations, open the Knowledge Hub or official ISLRTC dictionary."
+      />
+
       {/* Row 1: Visual Communication Board & Text-Based Communication */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section aria-labelledby="deaf-board-heading" className="ab-card rounded-lg p-5 sm:p-6">
@@ -101,20 +110,25 @@ export function DeafAccessibilitySection() {
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {VISUAL_BOARD_CARDS.map((card) => (
-              <button
-                key={card}
-                type="button"
-                onClick={() => setActiveVisualCard(card)}
-                className={`min-h-[44px] rounded-md border px-3 py-2 text-left text-xs font-medium transition-colors ${
-                  activeVisualCard === card
-                    ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
-                    : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
-                }`}
-              >
-                {card}
-              </button>
-            ))}
+            {VISUAL_BOARD_CARDS.map((card) => {
+              const active = activeVisualCard === card;
+              return (
+                <button
+                  key={card}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setActiveVisualCard(card)}
+                  className={`flex min-h-[46px] items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-left text-xs font-medium transition-colors ${
+                    active
+                      ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                      : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
+                  }`}
+                >
+                  <span>{card}</span>
+                  {active && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#DDF3F0]" aria-hidden="true" />}
+                </button>
+              );
+            })}
           </div>
         </section>
 
@@ -134,7 +148,7 @@ export function DeafAccessibilitySection() {
                 </p>
               </div>
               <Link
-                to="/patient"
+                to="/patient/dashboard"
                 className="shrink-0 text-xs font-semibold text-[#245B85] hover:text-[#0D6E6B] hover:underline"
               >
                 Open Live Bridge &rarr;
@@ -219,20 +233,25 @@ export function DeafAccessibilitySection() {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            {VISUAL_ALERTS.map((alert) => (
-              <button
-                key={alert.id}
-                type="button"
-                onClick={() => setActiveAlert(alert)}
-                className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  activeAlert.id === alert.id
-                    ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
-                    : 'border-[#CBD6DF] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
-                }`}
-              >
-                {alert.label}
-              </button>
-            ))}
+            {VISUAL_ALERTS.map((alert) => {
+              const active = activeAlert.id === alert.id;
+              return (
+                <button
+                  key={alert.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setActiveAlert(alert)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
+                      : 'border-[#CBD6DF] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
+                  }`}
+                >
+                  {active && <CheckCircle2 className="h-3.5 w-3.5 text-[#DDF3F0]" aria-hidden="true" />}
+                  <span>{alert.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div
@@ -250,9 +269,18 @@ export function DeafAccessibilitySection() {
       <section aria-labelledby="sign-learning-heading" className="ab-card rounded-lg p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 border-b border-[#E1E8ED] pb-4 md:flex-row md:items-center">
           <div>
-            <h2 id="sign-learning-heading" className="text-lg font-semibold text-[#172B3A]">
-              Sign Language Learning Hub
-            </h2>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 id="sign-learning-heading" className="text-lg font-bold text-[#172B3A]">
+                Sign Language Learning Hub
+              </h2>
+              <Link
+                to="/knowledge-hub"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D6E6B] hover:underline"
+              >
+                <Hand className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Full ISL Curriculum &rarr;</span>
+              </Link>
+            </div>
             <p className="mt-0.5 text-sm text-[#516170]">
               Structured beginner reference lessons for fingerspelling, numbers, greetings, everyday phrases, emergency signs, and short conversations.
             </p>
@@ -411,9 +439,20 @@ export function DeafAccessibilitySection() {
 
           {/* Mark current module practiced */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E1E8ED] pt-4">
-            <p className="text-xs text-[#516170]">
-              Note: Camera-based sign language recognition is reserved for Phase 2; no simulated recognition scores are displayed.
-            </p>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[#516170]">
+              <span>
+                Note: Camera-based recognition is reserved for Phase 2; verify live sign videos via ISLRTC.
+              </span>
+              <a
+                href="https://islrtc.nic.in"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-[#0D6E6B] hover:underline"
+              >
+                <span>ISLRTC Dictionary</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </div>
             <button
               type="button"
               onClick={() => toggleModuleComplete(signTab)}

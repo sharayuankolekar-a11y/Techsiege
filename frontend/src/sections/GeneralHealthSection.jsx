@@ -3,9 +3,9 @@ import {
   AlertCircle,
   CheckCircle2,
   Plus,
-  ShieldAlert,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
+import { SupportNoticeBanner } from '../components/SupportNoticeBanner';
 import { GENERAL_HEALTH_AI_CONTRACT } from '../services/ai/generalHealthAiService';
 
 const COMMON_CONCERNS = [
@@ -94,20 +94,11 @@ export function GeneralHealthSection() {
   return (
     <div className="space-y-8">
       {/* Important Non-Diagnostic Disclaimer */}
-      <div
-        role="note"
-        className="flex items-start gap-3 border-l-2 border-[#159A96] bg-[#DDF3F0]/75 px-4 py-3.5 text-sm text-[#172B3A]"
-      >
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#245B85]" aria-hidden="true" />
-        <div>
-          <p className="font-semibold text-[#0D6E6B]">
-            General Health Information Only — Not a Confirmed Medical Diagnosis
-          </p>
-          <p className="mt-0.5 leading-relaxed text-[#516170]">
-            Symptom logs and general health references help you organize observations before speaking with a clinician. Never treat symptom notes as a confirmed diagnosis.
-          </p>
-        </div>
-      </div>
+      <SupportNoticeBanner
+        tone="info"
+        title="General Health Information Only — Not a Confirmed Medical Diagnosis"
+        description="Symptom logs and general health references help you organize observations before speaking with a clinician. Never treat symptom notes as a confirmed diagnosis."
+      />
 
       {/* Common Health Concerns Categories */}
       <section aria-labelledby="common-concerns-heading" className="space-y-4">
@@ -124,14 +115,16 @@ export function GeneralHealthSection() {
               <button
                 key={item.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setSelectedConcern(item)}
-                className={`min-h-[46px] rounded-md border px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                className={`flex min-h-[46px] items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm font-semibold transition-colors ${
                   active
                     ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
                     : 'border-[#E1E8ED] bg-[#FFFFFF] text-[#172B3A] hover:bg-[#E8EEF3]'
                 }`}
               >
-                {item.title}
+                <span>{item.title}</span>
+                {active && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#DDF3F0]" aria-hidden="true" />}
               </button>
             );
           })}
@@ -249,6 +242,7 @@ export function GeneralHealthSection() {
                 <li key={rem.id}>
                   <button
                     type="button"
+                    aria-pressed={rem.done}
                     onClick={() => toggleReminder(rem.id)}
                     className={`flex w-full items-center justify-between px-3.5 py-3 text-left transition-colors ${
                       rem.done ? 'bg-[#DDF3F0]/60' : 'bg-[#FFFFFF] hover:bg-[#F3F6F8]'
@@ -264,10 +258,15 @@ export function GeneralHealthSection() {
                         {rem.label}
                       </p>
                     </div>
-                    <CheckCircle2
-                      className={`h-4 w-4 shrink-0 ${rem.done ? 'text-[#245B85]' : 'text-[#CBD6DF]'}`}
-                      aria-hidden="true"
-                    />
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold">
+                      <CheckCircle2
+                        className={`h-4 w-4 ${rem.done ? 'text-[#0D6E6B]' : 'text-[#CBD6DF]'}`}
+                        aria-hidden="true"
+                      />
+                      <span className={rem.done ? 'text-[#0D6E6B]' : 'text-[#637381]'}>
+                        {rem.done ? 'Done' : 'Pending'}
+                      </span>
+                    </span>
                   </button>
                 </li>
               ))}

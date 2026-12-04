@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
+import { SupportNoticeBanner } from '../components/SupportNoticeBanner';
 import { ADHD_AI_CONTRACT } from '../services/ai/adhdAiService';
 
 const INITIAL_TASKS = [
@@ -119,6 +120,12 @@ export function AdhdSupportSection() {
 
   return (
     <div className="space-y-8">
+      <SupportNoticeBanner
+        tone="info"
+        title="Flexible Focus & Routine Tools — Not a Clinical Assessment"
+        description="These optional timers, priority buckets, reminders, and habit trackers support everyday organization at your own pace. Nothing is timed with pressure or scored."
+      />
+
       {/* Row 1: Focus & Concentration + Task Management */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* 1. Focus and Concentration */}
@@ -133,8 +140,11 @@ export function AdhdSupportSection() {
             <p className="mt-0.5 text-xs text-[#516170]">Short, low-friction focus sprints</p>
           </div>
 
-          <div className="mt-5 rounded-lg border border-[#284973] bg-[#142B4A] p-5 text-center text-[#FFFFFF]">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#DDF3F0]">
+          <div className="mt-5 rounded-xl border border-[#284973] bg-[#142B4A] p-5 text-center text-[#FFFFFF]">
+            <p
+              aria-live="polite"
+              className="text-[11px] font-semibold uppercase tracking-wider text-[#DDF3F0]"
+            >
               {timerRunning
                 ? 'Focus Session Active'
                 : secondsLeft === 0
@@ -150,6 +160,7 @@ export function AdhdSupportSection() {
                 <button
                   key={mins}
                   type="button"
+                  aria-pressed={presetMinutes === mins}
                   onClick={() => selectPreset(mins)}
                   className={`rounded px-3 py-1 text-xs font-semibold transition-colors ${
                     presetMinutes === mins
@@ -205,6 +216,7 @@ export function AdhdSupportSection() {
                 <button
                   key={bucket}
                   type="button"
+                  aria-pressed={priorityFilter === bucket}
                   onClick={() => setPriorityFilter(bucket)}
                   className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
                     priorityFilter === bucket
@@ -249,8 +261,13 @@ export function AdhdSupportSection() {
             </button>
           </form>
 
-          <ul className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
-            {visibleTasks.map((task) => (
+          {visibleTasks.length === 0 ? (
+            <div className="mt-4 rounded-lg border border-[#E1E8ED] bg-[#F3F6F8] p-5 text-center text-xs text-[#516170]">
+              No tasks in the &ldquo;{priorityFilter}&rdquo; bucket yet. Add one above or switch to All.
+            </div>
+          ) : (
+            <ul className="mt-4 divide-y divide-[#E1E8ED] rounded-lg border border-[#E1E8ED]">
+              {visibleTasks.map((task) => (
               <li
                 key={task.id}
                 className="flex items-center justify-between gap-3 bg-[#FFFFFF] px-3.5 py-2.5"
@@ -289,7 +306,8 @@ export function AdhdSupportSection() {
                 </div>
               </li>
             ))}
-          </ul>
+            </ul>
+          )}
         </section>
       </div>
 
@@ -327,6 +345,7 @@ export function AdhdSupportSection() {
               <li key={rem.id}>
                 <button
                   type="button"
+                  aria-pressed={rem.acknowledged}
                   onClick={() => toggleReminder(rem.id)}
                   className={`flex w-full items-start justify-between gap-3 px-3 py-3 text-left transition-colors ${
                     rem.acknowledged

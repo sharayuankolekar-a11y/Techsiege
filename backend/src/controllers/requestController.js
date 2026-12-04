@@ -59,6 +59,16 @@ async function confirmRequestUnderstanding(req, res) {
   });
 }
 
+async function repeatRequestResponse(req, res) {
+  const { id } = req.validated.params;
+  const request = await requestService.requestRepeat(id, req.user);
+
+  res.status(200).json({
+    success: true,
+    data: { request },
+  });
+}
+
 async function clarifyRequest(req, res) {
   const { id } = req.validated.params;
   const { clarificationNote } = req.validated.body;
@@ -134,6 +144,7 @@ module.exports = {
   createRequest,
   respondToRequest,
   confirmRequestUnderstanding,
+  repeatRequestResponse,
   clarifyRequest,
   simplifyRequestResponse,
   deleteRequest,

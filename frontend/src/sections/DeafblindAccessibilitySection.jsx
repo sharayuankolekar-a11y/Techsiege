@@ -2,11 +2,11 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   Delete,
-  Info,
   RotateCcw,
   Space,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
+import { SupportNoticeBanner } from '../components/SupportNoticeBanner';
 import { DEAFBLIND_AI_CONTRACT } from '../services/ai/deafblindAiService';
 import {
   BRAILLE_ALPHABET,
@@ -123,23 +123,12 @@ export function DeafblindAccessibilitySection() {
   return (
     <div className="space-y-8">
       {/* Assistive Technology Compatibility & Clear Boundaries */}
-      <div
-        role="note"
-        className="flex items-start gap-3 border-l-2 border-[#159A96] bg-[#DDF3F0]/75 px-4 py-3.5 text-sm text-[#172B3A]"
-      >
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#245B85]" aria-hidden="true" />
-        <div className="space-y-1">
-          <p className="font-semibold text-[#0D6E6B]">
-            Assistive Technology Compatibility &amp; Hardware Boundaries
-          </p>
-          <p className="leading-relaxed text-[#516170]">
-            This interface uses semantic HTML, explicit ARIA labels, and full keyboard navigation so it works with screen readers (such as <strong className="text-[#172B3A]">NVDA</strong>, which is screen-reading software rather than a physical Braille device) and external <strong className="text-[#172B3A]">refreshable Braille displays</strong>.
-          </p>
-          <p className="text-xs font-medium text-[#637381]">
-            Important: Standard phone or computer touchscreens cannot physically raise Braille dots, and haptic vibration alone does not provide complete deafblind communication.
-          </p>
-        </div>
-      </div>
+      <SupportNoticeBanner
+        tone="info"
+        title="Assistive Technology Compatibility & Hardware Boundaries"
+        description="This interface uses semantic HTML, explicit ARIA labels, and full keyboard navigation so it works with screen readers (such as NVDA, which is screen-reading software rather than a physical Braille device) and external refreshable Braille displays."
+        footnote="Important: Standard phone or computer touchscreens cannot physically raise Braille dots, and haptic vibration alone does not provide complete deafblind communication."
+      />
 
       {/* Six-Dot Braille Keyboard Interface */}
       <section aria-labelledby="six-dot-heading" className="ab-card rounded-lg p-5 sm:p-6">
@@ -284,6 +273,7 @@ export function DeafblindAccessibilitySection() {
               <button
                 key={entry.char}
                 type="button"
+                aria-pressed={selectedAlpha.char === entry.char}
                 onClick={() => setSelectedAlpha(entry)}
                 aria-label={`Braille letter ${entry.char}, ${formatDotsLabel(entry.dots)}`}
                 className={`flex min-h-[50px] flex-col items-center justify-center rounded border px-2 py-1.5 transition-colors ${
@@ -335,6 +325,7 @@ export function DeafblindAccessibilitySection() {
               <button
                 key={item.word}
                 type="button"
+                aria-pressed={selectedWord.word === item.word}
                 onClick={() => setSelectedWord(item)}
                 className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   selectedWord.word === item.word
@@ -386,6 +377,7 @@ export function DeafblindAccessibilitySection() {
               <button
                 key={msg}
                 type="button"
+                aria-pressed={activeEmergency === msg}
                 onClick={() => setActiveEmergency(msg)}
                 className={`w-full rounded-md border p-3 text-left text-xs font-medium transition-colors ${
                   activeEmergency === msg
@@ -485,6 +477,7 @@ export function DeafblindAccessibilitySection() {
                   <button
                     key={level}
                     type="button"
+                    aria-pressed={vibrationIntensity === level}
                     onClick={() => setVibrationIntensity(level)}
                     className={`flex-1 rounded py-1.5 text-xs font-semibold capitalize transition-colors ${
                       vibrationIntensity === level

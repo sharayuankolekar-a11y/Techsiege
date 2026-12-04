@@ -49,17 +49,15 @@ const supabaseServiceRoleKey = cleanConfigValue(
   ]
 );
 
-const authorizedPatientEmail = (
-  process.env.AUTHORIZED_PATIENT_EMAIL || 'sharayuankolekar765@gmail.com'
-)
-  .trim()
-  .toLowerCase();
+const authorizedPatientEmail = cleanConfigValue(
+  process.env.AUTHORIZED_PATIENT_EMAIL,
+  ['your_authorized_patient_email_here']
+).toLowerCase();
 
-const authorizedStaffEmail = (
-  process.env.AUTHORIZED_STAFF_EMAIL || 'shravyanaik1832@gmail.com'
-)
-  .trim()
-  .toLowerCase();
+const authorizedStaffEmail = cleanConfigValue(
+  process.env.AUTHORIZED_STAFF_EMAIL,
+  ['your_authorized_staff_email_here']
+).toLowerCase();
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -75,7 +73,7 @@ const env = {
   authorizedPatientEmail,
   authorizedStaffEmail,
   rateLimitWindowMs: parsePositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
-  rateLimitMax: parsePositiveInt(process.env.RATE_LIMIT_MAX, 200),
+  rateLimitMax: parsePositiveInt(process.env.RATE_LIMIT_MAX, 1200),
   aiRateLimitMax: parsePositiveInt(process.env.AI_RATE_LIMIT_MAX, 30),
   dataFilePath: path.resolve(
     __dirname,

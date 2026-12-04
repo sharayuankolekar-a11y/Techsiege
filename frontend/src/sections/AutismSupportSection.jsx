@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
   Eye,
-  Info,
+  MessageSquare,
   Sparkles,
   Volume2,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
+import { SupportNoticeBanner } from '../components/SupportNoticeBanner';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { AUTISM_AI_CONTRACT } from '../services/ai/autismAiService';
 
@@ -121,20 +122,11 @@ export function AutismSupportSection() {
   return (
     <div className="space-y-8">
       {/* Important Spectrum Notice */}
-      <div
-        role="note"
-        className="flex items-start gap-3 border-l-2 border-[#159A96] bg-[#DDF3F0]/75 px-4 py-3 text-sm text-[#172B3A]"
-      >
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#245B85]" aria-hidden="true" />
-        <div>
-          <p className="font-semibold text-[#0D6E6B]">
-            Autism Is a Spectrum — Individual Needs Vary Widely
-          </p>
-          <p className="mt-0.5 leading-relaxed text-[#516170]">
-            The support tools and experience guides below reflect common preferences shared by many autistic people. They are not universal traits and are never used to diagnose autism or label individuals.
-          </p>
-        </div>
-      </div>
+      <SupportNoticeBanner
+        tone="info"
+        title="Autism Is a Spectrum — Individual Needs Vary Widely"
+        description="The support tools and experience guides below reflect common preferences shared by many autistic people. They are not universal traits and are never used to diagnose autism or label individuals."
+      />
 
       {/* Core Support Categories Grid */}
       <section aria-labelledby="autism-tools-heading" className="space-y-5">
@@ -146,12 +138,21 @@ export function AutismSupportSection() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* 1. Communication Support */}
-          <article className="ab-card rounded-lg p-5 sm:p-6">
-            <div>
-              <h3 className="text-base font-semibold text-[#172B3A]">Communication Support</h3>
-              <p className="mt-0.5 text-xs text-[#516170]">
-                Tap a calm visual phrase card to display clearly
-              </p>
+          <article className="ab-card rounded-xl p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-[#172B3A]">Communication Support</h3>
+                <p className="mt-0.5 text-xs text-[#516170]">
+                  Tap a calm visual phrase card to display clearly
+                </p>
+              </div>
+              <Link
+                to="/patient/dashboard"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#245B85] hover:underline"
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-[#159A96]" aria-hidden="true" />
+                <span>Send to Staff &rarr;</span>
+              </Link>
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -161,14 +162,16 @@ export function AutismSupportSection() {
                   <button
                     key={phrase}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setSelectedMessage(phrase)}
-                    className={`min-h-[44px] rounded-md border px-3 py-2 text-left text-sm font-medium transition-colors ${
+                    className={`flex min-h-[46px] items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
                       active
                         ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
                         : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                     }`}
                   >
-                    {phrase}
+                    <span>{phrase}</span>
+                    {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#DDF3F0]" aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -359,14 +362,16 @@ export function AutismSupportSection() {
                     <button
                       key={emotion.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setSelectedEmotion(emotion)}
-                      className={`min-h-[42px] rounded-md border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                      className={`flex min-h-[44px] items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors ${
                         active
                           ? 'border-[#159A96] bg-[#245B85] text-[#FFFFFF]'
                           : 'border-[#E1E8ED] bg-[#F3F6F8] text-[#172B3A] hover:bg-[#E8EEF3]'
                       }`}
                     >
-                      {emotion.label}
+                      <span>{emotion.label}</span>
+                      {active && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#DDF3F0]" aria-hidden="true" />}
                     </button>
                   );
                 })}

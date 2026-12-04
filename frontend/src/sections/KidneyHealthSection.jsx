@@ -2,9 +2,9 @@ import { useState } from 'react';
 import {
   CheckCircle2,
   Plus,
-  ShieldAlert,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
+import { SupportNoticeBanner } from '../components/SupportNoticeBanner';
 import { KIDNEY_HEALTH_AI_CONTRACT } from '../services/ai/kidneyHealthAiService';
 
 const INITIAL_KIDNEY_MEDS = [
@@ -25,6 +25,7 @@ export function KidneyHealthSection() {
   const [labs, setLabs] = useState(INITIAL_LABS);
   const [labMarker, setLabMarker] = useState('');
   const [labValue, setLabValue] = useState('');
+  const [labError, setLabError] = useState('');
 
   const hydrationPercent = Math.min(100, Math.round((waterMl / dailyGoalMl) * 100));
 
@@ -34,7 +35,11 @@ export function KidneyHealthSection() {
 
   const handleAddLab = (e) => {
     e.preventDefault();
-    if (!labMarker.trim() || !labValue.trim()) return;
+    if (!labMarker.trim() || !labValue.trim()) {
+      setLabError('Please enter both a lab marker name and its recorded value.');
+      return;
+    }
+    setLabError('');
     setLabs((prev) => [
       {
         id: `lab-${Date.now()}`,
@@ -51,20 +56,11 @@ export function KidneyHealthSection() {
   return (
     <div className="space-y-8">
       {/* Important Clinical Boundary Disclaimer */}
-      <div
-        role="note"
-        className="flex items-start gap-3 border-l-2 border-[#159A96] bg-[#DDF3F0]/75 px-4 py-3.5 text-sm text-[#172B3A]"
-      >
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#245B85]" aria-hidden="true" />
-        <div>
-          <p className="font-semibold text-[#0D6E6B]">
-            Informational Organization Only — Follow Your Nephrologist&apos;s Guidance
-          </p>
-          <p className="mt-0.5 leading-relaxed text-[#516170]">
-            Fluid targets, diet limits, and lab interpretations vary greatly depending on kidney stage and individual care plans. This workspace does not provide personalized medical treatment or medication recommendations.
-          </p>
-        </div>
-      </div>
+      <SupportNoticeBanner
+        tone="info"
+        title="Informational Organization Only — Follow Your Nephrologist's Guidance"
+        description="Fluid targets, diet limits, and lab interpretations vary greatly depending on kidney stage and individual care plans. This workspace does not provide personalized medical treatment or medication recommendations."
+      />
 
       {/* Water Intake Tracking + Lab Report Management */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -90,7 +86,14 @@ export function KidneyHealthSection() {
               </span>
             </div>
 
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#FFFFFF]">
+            <div
+              role="progressbar"
+              aria-label="Daily water intake progress"
+              aria-valuenow={hydrationPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#FFFFFF]"
+            >
               <div
                 className="h-full rounded-full bg-[#159A96] transition-all"
                 style={{ width: `${hydrationPercent}%` }}
@@ -166,6 +169,12 @@ export function KidneyHealthSection() {
             </button>
           </form>
 
+          {labError && (
+            <p role="alert" className="mt-2.5 text-xs font-semibold text-[#9E2A22]">
+              {labError}
+            </p>
+          )}
+
           <div className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
             {labs.map((lab) => (
               <div
@@ -194,6 +203,7 @@ export function KidneyHealthSection() {
               <li key={med.id}>
                 <button
                   type="button"
+                  aria-pressed={med.done}
                   onClick={() => toggleMed(med.id)}
                   className={`flex w-full items-start justify-between gap-2 px-3.5 py-3 text-left transition-colors ${
                     med.done ? 'bg-[#DDF3F0]/60' : 'bg-[#FFFFFF] hover:bg-[#F3F6F8]'
@@ -209,12 +219,15 @@ export function KidneyHealthSection() {
                       {med.name}
                     </p>
                   </div>
-                  <CheckCircle2
-                    className={`mt-0.5 h-4 w-4 shrink-0 ${
-                      med.done ? 'text-[#245B85]' : 'text-[#CBD6DF]'
-                    }`}
-                    aria-hidden="true"
-                  />
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold">
+                    <CheckCircle2
+                      className={`h-4 w-4 ${med.done ? 'text-[#0D6E6B]' : 'text-[#CBD6DF]'}`}
+                      aria-hidden="true"
+                    />
+                    <span className={med.done ? 'text-[#0D6E6B]' : 'text-[#637381]'}>
+                      {med.done ? 'Done' : 'Pending'}
+                    </span>
+                  </span>
                 </button>
               </li>
             ))}

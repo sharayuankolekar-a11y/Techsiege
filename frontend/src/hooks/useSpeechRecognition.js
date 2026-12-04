@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export function useSpeechRecognition({ language = 'en-IN', onTranscript } = {}) {
+export function useSpeechRecognition({
+  language = 'en-IN',
+  continuous = false,
+  onTranscript,
+  onSpeechUpdate,
+} = {}) {
   const SpeechRecognitionAPI =
     typeof window !== 'undefined'
       ? window.SpeechRecognition || window.webkitSpeechRecognition
@@ -9,12 +14,20 @@ export function useSpeechRecognition({ language = 'en-IN', onTranscript } = {}) 
   const isSupported = Boolean(SpeechRecognitionAPI);
   const recognitionRef = useRef(null);
   const onTranscriptRef = useRef(onTranscript);
+  const onSpeechUpdateRef = useRef(onSpeechUpdate);
+
   const [isListening, setIsListening] = useState(false);
+  const [interimTranscript, setInterimTranscript] = useState('');
+  const [finalTranscript, setFinalTranscript] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
     onTranscriptRef.current = onTranscript;
   }, [onTranscript]);
+
+  useEffect(() => {
+    onSpeechUpdateRef.current = onSpeechUpdate;
+  }, [onSpeechUpdate]);
 
   const stopListening = useCallback(() => {
     if (recognitionRef.current) {
@@ -27,6 +40,11 @@ export function useSpeechRecognition({ language = 'en-IN', onTranscript } = {}) 
     setIsListening(false);
   }, []);
 
+  const resetTranscript = useCallback(() => {
+    setInterimTranscript('');
+    setFinalTranscript('');
+  }, []);
+
   const startListening = useCallback(() => {
     if (!SpeechRecognitionAPI) {
       setError('Voice input is not supported in this browser. Please type your message instead.');
@@ -34,6 +52,7 @@ export function useSpeechRecognition({ language = 'en-IN', onTranscript } = {}) 
     }
 
     setError('');
+    setInterimTranscript('');
 
     if (recognitionRef.current) {
       try {
@@ -45,21 +64,52 @@ export function useSpeechRecognition({ language = 'en-IN', onTranscript } = {}) 
 
     const recognition = new SpeechRecognitionAPI();
     recognition.lang = language;
-    recognition.continuous = false;
+    recognition.continuous = Boolean(continuous);
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
+    let sessionFinalText = '';
+
     recognition.onstart = () => {
+      sessionFinalText = '';
+      setFinalTranscript('');
+      setInterimTranscript('');
       setIsListening(true);
     };
 
     recognition.onresult = (event) => {
-      let combinedTranscript = '';
+      let accumulatedFinal = '';
+      let currentInterim = '';
+      let sawFinalInEvent = false;
+
       for (let i = 0; i < event.results.length; i += 1) {
-        combinedTranscript += event.results[i][0].transcript;
+        const result = event.results[i];
+        const piece = result?.[0]?.transcript || '';
+        if (result.isFinal) {
+          accumulatedFinal = `${accumulatedFinal} ${piece}`.trim();
+          sawFinalInEvent = true;
+        } else {
+          currentInterim = `${currentInterim} ${piece}`.trim();
+        }
       }
-      if (onTranscriptRef.current && combinedTranscript.trim()) {
-        onTranscriptRef.current(combinedTranscript.trim());
+
+      sessionFinalText = accumulatedFinal;
+      const combinedText = `${accumulatedFinal} ${currentInterim}`.trim();
+
+      setFinalTranscript(accumulatedFinal);
+      setInterimTranscript(currentInterim);
+
+      if (onSpeechUpdateRef.current) {
+        onSpeechUpdateRef.current({
+          finalText: accumulatedFinal,
+          interimText: currentInterim,
+          combinedText,
+          isFinal: sawFinalInEvent && !currentInterim,
+        });
+      }
+
+      if (onTranscriptRef.current && combinedText) {
+        onTranscriptRef.current(combinedText);
       }
     };
 
@@ -76,6 +126,15 @@ export function useSpeechRecognition({ language = 'en-IN', onTranscript } = {}) 
 
     recognition.onend = () => {
       setIsListening(false);
+      setInterimTranscript('');
+      if (onSpeechUpdateRef.current && sessionFinalText) {
+        onSpeechUpdateRef.current({
+          finalText: sessionFinalText,
+          interimText: '',
+          combinedText: sessionFinalText,
+          isFinal: true,
+        });
+      }
     };
 
     recognitionRef.current = recognition;
@@ -86,7 +145,7 @@ export function useSpeechRecognition({ language = 'en-IN', onTranscript } = {}) 
       setError('Unable to start microphone right now. Please type your message.');
       setIsListening(false);
     }
-  }, [SpeechRecognitionAPI, language]);
+  }, [SpeechRecognitionAPI, continuous, language]);
 
   useEffect(() => {
     return () => {
@@ -103,9 +162,12 @@ export function useSpeechRecognition({ language = 'en-IN', onTranscript } = {}) 
   return {
     isSupported,
     isListening,
+    interimTranscript,
+    finalTranscript,
     error,
     startListening,
     stopListening,
+    resetTranscript,
     clearError: () => setError(''),
   };
 }

@@ -251,39 +251,90 @@ export function Navbar({ variant = 'landing' }) {
 
             {sectionsOpen && (
               <div
-                className="ab-card absolute left-0 top-full mt-2 w-[520px] overflow-hidden rounded-lg text-[#172B3A] shadow-lg"
+                className="ab-card absolute left-0 top-full mt-2 w-[560px] overflow-hidden rounded-xl text-[#172B3A] shadow-lg"
                 role="menu"
                 aria-label="User Support Sections"
               >
-                <div className="border-b border-[#E1E8ED] bg-[#F3F6F8] px-3.5 py-2">
+                <div className="flex items-center justify-between border-b border-[#E1E8ED] bg-[#F3F6F8] px-4 py-2.5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#516170]">
-                    Specialized Support &amp; Wellness Modules
+                    Support Areas Directory
                   </p>
+                  <Link
+                    to="/#user-sections"
+                    role="menuitem"
+                    onClick={() => setSectionsOpen(false)}
+                    className="text-xs font-semibold text-[#245B85] hover:underline"
+                  >
+                    View all &rarr;
+                  </Link>
                 </div>
-                <div className="grid grid-cols-2 gap-1 p-2">
-                  {PLATFORM_CATEGORIES.map((category) => (
-                    <Link
-                      key={category.id}
-                      to={category.route}
-                      role="menuitem"
-                      onClick={() => setSectionsOpen(false)}
-                      className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-[#F3F6F8]"
-                    >
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded ${category.accentBg} ${category.accentText}`}
-                      >
-                        <CategoryIcon name={category.iconName} className="h-4 w-4" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[#172B3A]">
-                          {category.title}
-                        </span>
-                        <span className="block truncate text-[11px] text-[#637381]">
-                          {category.group}
-                        </span>
-                      </span>
-                    </Link>
-                  ))}
+
+                <div className="space-y-3 p-3">
+                  <div>
+                    <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-[#0D6E6B]">
+                      Accessibility &amp; Communication
+                    </p>
+                    <div className="mt-1 grid grid-cols-2 gap-1">
+                      {PLATFORM_CATEGORIES.filter(
+                        (c) => c.sectionGroup === 'accessibility-communication'
+                      ).map((category) => (
+                        <Link
+                          key={category.id}
+                          to={category.route}
+                          role="menuitem"
+                          onClick={() => setSectionsOpen(false)}
+                          className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F3F6F8]"
+                        >
+                          <span
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${category.accentBg} ${category.accentText}`}
+                          >
+                            <CategoryIcon name={category.iconName} className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-[#172B3A]">
+                              {category.title}
+                            </span>
+                            <span className="block truncate text-[11px] text-[#637381]">
+                              {category.group}
+                            </span>
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-[#E1E8ED] pt-2.5">
+                    <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-[#245B85]">
+                      Health Information
+                    </p>
+                    <div className="mt-1 grid grid-cols-2 gap-1">
+                      {PLATFORM_CATEGORIES.filter(
+                        (c) => c.sectionGroup === 'health-information'
+                      ).map((category) => (
+                        <Link
+                          key={category.id}
+                          to={category.route}
+                          role="menuitem"
+                          onClick={() => setSectionsOpen(false)}
+                          className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F3F6F8]"
+                        >
+                          <span
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${category.accentBg} ${category.accentText}`}
+                          >
+                            <CategoryIcon name={category.iconName} className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-[#172B3A]">
+                              {category.title}
+                            </span>
+                            <span className="block truncate text-[11px] text-[#637381]">
+                              {category.group}
+                            </span>
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -433,22 +484,47 @@ export function Navbar({ variant = 'landing' }) {
               )}
             </div>
 
-            <div className="border-t border-[#284973] pt-3">
-              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#B8C7D9]">
-                Support Areas
-              </p>
-              <div className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-2">
-                {PLATFORM_CATEGORIES.map((category) => (
-                  <Link
-                    key={category.id}
-                    to={category.route}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-[#E1E8ED] hover:bg-[#1B365D]"
-                  >
-                    <CategoryIcon name={category.iconName} className="h-4 w-4 text-[#159A96]" />
-                    <span>{category.title}</span>
-                  </Link>
-                ))}
+            <div className="space-y-3 border-t border-[#284973] pt-3">
+              <div>
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#DDF3F0]">
+                  Accessibility &amp; Communication
+                </p>
+                <div className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-2">
+                  {PLATFORM_CATEGORIES.filter(
+                    (c) => c.sectionGroup === 'accessibility-communication'
+                  ).map((category) => (
+                    <Link
+                      key={category.id}
+                      to={category.route}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-[#E1E8ED] hover:bg-[#1B365D]"
+                    >
+                      <CategoryIcon name={category.iconName} className="h-4 w-4 text-[#159A96]" />
+                      <span>{category.title}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#C6D4E3]">
+                  Health Information
+                </p>
+                <div className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-2">
+                  {PLATFORM_CATEGORIES.filter(
+                    (c) => c.sectionGroup === 'health-information'
+                  ).map((category) => (
+                    <Link
+                      key={category.id}
+                      to={category.route}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-[#E1E8ED] hover:bg-[#1B365D]"
+                    >
+                      <CategoryIcon name={category.iconName} className="h-4 w-4 text-[#159A96]" />
+                      <span>{category.title}</span>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
           </nav>

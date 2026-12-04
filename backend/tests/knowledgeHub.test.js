@@ -16,10 +16,13 @@ process.env.AI_RATE_LIMIT_MAX = '1000';
 process.env.SUPABASE_URL = '';
 process.env.SUPABASE_SERVICE_ROLE_KEY = '';
 process.env.SUPABASE_SECRET_KEY = '';
+process.env.AUTHORIZED_PATIENT_EMAIL = 'patient.test@example.com';
+process.env.AUTHORIZED_STAFF_EMAIL = 'staff.test@example.com';
 
 const { app } = require('../src/app');
 const authService = require('../src/services/authService');
 const groqAiService = require('../src/services/groqAiService');
+const ttsService = require('../src/services/ttsService');
 const { initStore, resetSession } = require('../src/services/requestService');
 const {
   initKnowledgeStore,
@@ -452,7 +455,7 @@ describe('Accessibility Bridge — Knowledge Hub & Existing Backend Regression S
       if (token === 'patient-token') {
         return {
           id: '11111111-1111-4111-8111-111111111111',
-          email: 'sharayuankolekar765@gmail.com',
+          email: 'patient.test@example.com',
           email_confirmed_at: '2026-01-01T00:00:00Z',
           user_metadata: { full_name: 'Patient Demo' },
         };
@@ -460,7 +463,7 @@ describe('Accessibility Bridge — Knowledge Hub & Existing Backend Regression S
       if (token === 'staff-token') {
         return {
           id: '22222222-2222-4222-8222-222222222222',
-          email: 'shravyanaik1832@gmail.com',
+          email: 'staff.test@example.com',
           email_confirmed_at: '2026-01-01T00:00:00Z',
           user_metadata: { full_name: 'Staff Demo' },
         };
@@ -530,6 +533,45 @@ describe('Accessibility Bridge — Knowledge Hub & Existing Backend Regression S
       }
     } finally {
       verifyStub.mock.restore();
+    }
+  });
+
+  it('21. Validates and serves TTS audio for Kannada, Hindi, and English via /api/knowledge/tts', async () => {
+    const badLang = await api('/api/knowledge/tts?lang=fr&text=Bonjour');
+    assert.equal(badLang.status, 400);
+    assert.equal(badLang.body.error.code, 'VALIDATION_ERROR');
+
+    const emptyText = await api('/api/knowledge/tts?lang=kn&text=%20%20');
+    assert.equal(emptyText.status, 400);
+    assert.equal(emptyText.body.error.code, 'VALIDATION_ERROR');
+
+    const blockedClinical = await api(
+      `/api/knowledge/tts?lang=en&text=${encodeURIComponent(
+        'Patient has chest pain and requires urgent cardiology consult'
+      )}`
+    );
+    assert.equal(blockedClinical.status, 403);
+    assert.equal(blockedClinical.body.error.code, 'TTS_FORBIDDEN_CONTENT');
+
+    const fakeMp3 = Buffer.from('ID3-mock-kannada-audio-bytes-0001');
+    const ttsStub = mock.method(ttsService, 'synthesizeSpeech', async ({ text, lang }) => {
+      assert.equal(lang, 'kn');
+      assert.equal(text, 'ನನಗೆ ನೀರು ಬೇಕು.');
+      return { buffer: fakeMp3, contentType: 'audio/mpeg', cached: false };
+    });
+
+    try {
+      const res = await fetch(
+        `${baseUrl}/api/knowledge/tts?lang=kn&text=${encodeURIComponent('ನನಗೆ ನೀರು ಬೇಕು.')}`
+      );
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get('content-type'), 'audio/mpeg');
+      assert.equal(res.headers.get('cache-control'), 'no-store');
+      assert.equal(res.headers.get('cross-origin-resource-policy'), 'cross-origin');
+      const arr = Buffer.from(await res.arrayBuffer());
+      assert.equal(arr.toString(), fakeMp3.toString());
+    } finally {
+      ttsStub.mock.restore();
     }
   });
 });

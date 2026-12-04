@@ -19,6 +19,9 @@ export function RequestCard({ request, isSelected, onOpen }) {
           </span>
           <span className="text-[#637381]">&middot;</span>
           <span className="font-medium text-[#516170]">{request.category}</span>
+          <span className="rounded bg-[#E8EEF3] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#245B85]">
+            {(request.language || 'en').toUpperCase()}
+          </span>
           {request.isDemoSample && (
             <span className="rounded bg-[#E8EEF3] px-1.5 py-0.5 text-[10px] font-semibold text-[#516170]">
               Sample
@@ -30,8 +33,28 @@ export function RequestCard({ request, isSelected, onOpen }) {
       </div>
 
       <p className="mt-2 text-sm font-semibold leading-snug text-[#172B3A]">
-        {request.message}
+        {request.translatedForStaff || request.originalMessage || request.message}
       </p>
+
+      {request.language &&
+        request.language !== 'en' &&
+        (request.requestTranslationStatus === 'unavailable' || !request.translatedForStaff) && (
+          <p className="mt-1 text-[11px] font-semibold text-[#8A5300]">
+            English translation unavailable
+          </p>
+        )}
+
+      {(request.patientFeedback === 'understood' ||
+        request.repeatRequested ||
+        request.patientFeedback === 'clarification_requested') && (
+        <p className="mt-1.5 text-[11px] font-semibold text-[#0D6E6B]">
+          {request.patientFeedback === 'understood'
+            ? 'Visitor: Understood'
+            : request.patientFeedback === 'clarification_requested'
+              ? 'Visitor: Needs clarification'
+              : 'Visitor: Requested repeat'}
+        </p>
+      )}
 
       <div className="mt-3 flex items-center justify-between text-xs text-[#637381]">
         <span>{request.createdAt}</span>

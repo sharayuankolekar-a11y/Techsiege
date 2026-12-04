@@ -3,9 +3,9 @@ import {
   AlertOctagon,
   CheckCircle2,
   Plus,
-  ShieldAlert,
 } from 'lucide-react';
 import { AiPlaceholderCard } from '../components/AiPlaceholderCard';
+import { SupportNoticeBanner } from '../components/SupportNoticeBanner';
 import { HEART_HEALTH_AI_CONTRACT } from '../services/ai/heartHealthAiService';
 
 const INITIAL_BP_LOGS = [
@@ -42,16 +42,22 @@ export function HeartHealthSection() {
   const [systolic, setSystolic] = useState('');
   const [diastolic, setDiastolic] = useState('');
   const [bpNote, setBpNote] = useState('');
+  const [bpError, setBpError] = useState('');
 
   const [hrLogs, setHrLogs] = useState(INITIAL_HR_LOGS);
   const [bpm, setBpm] = useState('');
   const [hrContext, setHrContext] = useState('Resting');
+  const [hrError, setHrError] = useState('');
 
   const [meds, setMeds] = useState(INITIAL_MEDICATIONS);
 
   const handleAddBp = (e) => {
     e.preventDefault();
-    if (!systolic.trim() || !diastolic.trim()) return;
+    if (!systolic.trim() || !diastolic.trim()) {
+      setBpError('Please enter both systolic and diastolic numbers before logging.');
+      return;
+    }
+    setBpError('');
     setBpLogs((prev) => [
       {
         id: `bp-${Date.now()}`,
@@ -69,7 +75,11 @@ export function HeartHealthSection() {
 
   const handleAddHr = (e) => {
     e.preventDefault();
-    if (!bpm.trim()) return;
+    if (!bpm.trim()) {
+      setHrError('Please enter a heart rate value (BPM) before logging.');
+      return;
+    }
+    setHrError('');
     setHrLogs((prev) => [
       {
         id: `hr-${Date.now()}`,
@@ -89,20 +99,11 @@ export function HeartHealthSection() {
   return (
     <div className="space-y-8">
       {/* Important Clinical Disclaimer */}
-      <div
-        role="note"
-        className="flex items-start gap-3 border-l-2 border-[#9E2A22] bg-[#FDF0EF] px-4 py-3.5 text-sm text-[#172B3A]"
-      >
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#9E2A22]" aria-hidden="true" />
-        <div>
-          <p className="font-semibold text-[#9E2A22]">
-            Personal Tracking &amp; Information Only — Not a Diagnostic Tool
-          </p>
-          <p className="mt-0.5 leading-relaxed text-[#516170]">
-            This section helps you organize blood pressure logs, heart rate entries, reminders, and educational notes. It does not provide medical diagnoses and cannot predict heart attacks or cardiac events.
-          </p>
-        </div>
-      </div>
+      <SupportNoticeBanner
+        tone="clinical"
+        title="Personal Tracking & Information Only — Not a Diagnostic Tool"
+        description="This section helps you organize blood pressure logs, heart rate entries, reminders, and educational notes. It does not provide medical diagnoses and cannot predict heart attacks or cardiac events."
+      />
 
       {/* Blood Pressure & Heart Rate Tracking */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -171,6 +172,12 @@ export function HeartHealthSection() {
               </div>
             </div>
           </form>
+
+          {bpError && (
+            <p role="alert" className="mt-2.5 text-xs font-semibold text-[#9E2A22]">
+              {bpError}
+            </p>
+          )}
 
           <div className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
             {bpLogs.map((log) => (
@@ -244,6 +251,12 @@ export function HeartHealthSection() {
             </button>
           </form>
 
+          {hrError && (
+            <p role="alert" className="mt-2.5 text-xs font-semibold text-[#9E2A22]">
+              {hrError}
+            </p>
+          )}
+
           <div className="mt-4 divide-y divide-[#E1E8ED] rounded-md border border-[#E1E8ED]">
             {hrLogs.map((log) => (
               <div
@@ -270,6 +283,7 @@ export function HeartHealthSection() {
               <li key={med.id}>
                 <button
                   type="button"
+                  aria-pressed={med.taken}
                   onClick={() => toggleMed(med.id)}
                   className={`flex w-full items-start justify-between gap-2 px-3.5 py-3 text-left transition-colors ${
                     med.taken ? 'bg-[#DDF3F0]/60' : 'bg-[#FFFFFF] hover:bg-[#F3F6F8]'
@@ -285,12 +299,15 @@ export function HeartHealthSection() {
                       {med.name}
                     </p>
                   </div>
-                  <CheckCircle2
-                    className={`mt-0.5 h-4 w-4 shrink-0 ${
-                      med.taken ? 'text-[#245B85]' : 'text-[#CBD6DF]'
-                    }`}
-                    aria-hidden="true"
-                  />
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold">
+                    <CheckCircle2
+                      className={`h-4 w-4 ${med.taken ? 'text-[#0D6E6B]' : 'text-[#CBD6DF]'}`}
+                      aria-hidden="true"
+                    />
+                    <span className={med.taken ? 'text-[#0D6E6B]' : 'text-[#637381]'}>
+                      {med.taken ? 'Taken' : 'Pending'}
+                    </span>
+                  </span>
                 </button>
               </li>
             ))}

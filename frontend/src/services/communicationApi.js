@@ -105,6 +105,15 @@ export async function confirmRequestUnderstanding(requestId, accessToken = '') {
   return payload.data.request;
 }
 
+export async function repeatRequestResponse(requestId, accessToken = '') {
+  const payload = await requestJson(
+    `/api/requests/${encodeURIComponent(requestId)}/repeat`,
+    { method: 'POST' },
+    accessToken
+  );
+  return payload.data.request;
+}
+
 export async function clarifyRequest(requestId, clarificationNote, accessToken = '') {
   const payload = await requestJson(
     `/api/requests/${encodeURIComponent(requestId)}/clarify`,
@@ -123,6 +132,15 @@ export async function simplifyRequestResponse(requestId, accessToken = '') {
     { method: 'POST' },
     accessToken
   );
+}
+
+export async function deleteRequest(requestId, accessToken = '') {
+  const payload = await requestJson(
+    `/api/requests/${encodeURIComponent(requestId)}`,
+    { method: 'DELETE' },
+    accessToken
+  );
+  return payload.data;
 }
 
 export async function simplifyTextWithAi({ text, language = 'en', requestId }, accessToken = '') {

@@ -1,6 +1,7 @@
 const knowledgeAiService = require('../services/knowledgeAiService');
 const knowledgeContentService = require('../services/knowledgeContentService');
 const knowledgeStoreService = require('../services/knowledgeStoreService');
+const ttsService = require('../services/ttsService');
 
 function getCategories(_req, res) {
   const categories = knowledgeContentService.getCategories();
@@ -193,11 +194,22 @@ async function updatePreferences(req, res) {
   });
 }
 
+async function getSpeechAudio(req, res) {
+  const { text, lang } = req.validated.query;
+  const { buffer, contentType } = await ttsService.synthesizeSpeech({ text, lang });
+
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.status(200).send(buffer);
+}
+
 module.exports = {
   getCategories,
   getLessons,
   getLesson,
   getCards,
+  getSpeechAudio,
   getResources,
   getQuizzes,
   getQuiz,

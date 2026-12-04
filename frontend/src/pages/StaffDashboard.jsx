@@ -1,24 +1,53 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, MessageSquare, RotateCcw, Send } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, MessageSquare, RotateCcw, Send } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { RequestCard } from '../components/RequestCard';
-import { StatusBadge } from '../components/StatusBadge';
+import { SplitScreenCommunication } from '../components/SplitScreenCommunication';
+import { useAccessibility } from '../context/AccessibilityContext';
+import { useAuth } from '../context/AuthContext';
 import { useCommunication } from '../context/CommunicationContext';
 import { QUICK_RESPONSES } from '../data/quickResponses';
+import { useLiveSpeechTranslation } from '../hooks/useLiveSpeechTranslation';
+import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
+import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
+import { useWebRtcCall } from '../hooks/useWebRtcCall';
+import { getSpeechLocaleForLanguage } from '../utils/speechVoiceUtils';
 
 export function StaffDashboard() {
-  const { requests, stats, backendConnected, sendStaffResponse, resetDemoSession } =
-    useCommunication();
+  const { ttsEnabled } = useAccessibility();
+  const { accessToken, user } = useAuth();
+  const {
+    requests,
+    stats,
+    backendConnected,
+    isInitialLoading,
+    syncError,
+    sendStaffResponse,
+    resetDemoSession,
+  } = useCommunication();
 
   const [filter, setFilter] = useState('all');
   const [selectedRequestId, setSelectedRequestId] = useState(
     () => requests[0]?.id || null
   );
   const [responseDraft, setResponseDraft] = useState('');
+  const [staffLanguage, setStaffLanguage] = useState('en');
+  const [staffSpokenDraft, setStaffSpokenDraft] = useState('');
+  const [ttsMuted, setTtsMuted] = useState(false);
   const [sentConfirmation, setSentConfirmation] = useState('');
+  const [deliveryError, setDeliveryError] = useState('');
+  const [isSendingResponse, setIsSendingResponse] = useState(false);
+  const lastDraftTargetIdRef = useRef(null);
 
   useEffect(() => {
-    if (requests.length > 0 && !requests.some((r) => r.id === selectedRequestId)) {
+    if (requests.length === 0) {
+      if (selectedRequestId !== null) {
+        setSelectedRequestId(null);
+      }
+      return;
+    }
+
+    if (!requests.some((r) => r.id === selectedRequestId)) {
       setSelectedRequestId(requests[0].id);
     }
   }, [requests, selectedRequestId]);
@@ -38,21 +67,108 @@ export function StaffDashboard() {
     [requests, selectedRequestId]
   );
 
+  const webRtc = useWebRtcCall({
+    accessToken,
+    role: 'staff',
+    requestId: selectedRequest?.id || null,
+    preferredLanguage: staffLanguage,
+  });
+
+  const patientTargetLanguage =
+    webRtc.remoteParticipant?.preferredLanguage || selectedRequest?.language || 'en';
+
+  const staffSpeechTranslator = useLiveSpeechTranslation({
+    role: 'staff',
+    sourceLanguage: staffLanguage,
+    targetLanguage: patientTargetLanguage,
+    socketConnected: webRtc.socketConnected,
+    emitLiveSpeechUpdate: webRtc.emitLiveSpeechUpdate,
+    emitLiveSpeechTranslate: webRtc.emitLiveSpeechTranslate,
+  });
+
+  const staffSpeechRecognition = useSpeechRecognition({
+    language: getSpeechLocaleForLanguage(staffLanguage),
+    continuous: true,
+    onSpeechUpdate: staffSpeechTranslator.handleSpeechUpdate,
+    onTranscript: (transcript) => {
+      setStaffSpokenDraft(transcript.slice(0, 500));
+    },
+  });
+
+  const staffSpeechSynthesis = useSpeechSynthesis({
+    enabled: ttsEnabled && !ttsMuted,
+    language: getSpeechLocaleForLanguage(staffLanguage),
+  });
+
+  const handleSendSpokenStaffReply = async () => {
+    const textToSend = (
+      staffLanguage === 'en'
+        ? staffSpokenDraft
+        : staffSpeechTranslator.liveTranslation.targetLanguage === 'en' &&
+            staffSpeechTranslator.liveTranslation.translatedText
+          ? staffSpeechTranslator.liveTranslation.translatedText
+          : staffSpokenDraft
+    ).trim();
+
+    if (!selectedRequest || !textToSend || isSendingResponse) return;
+
+    setSentConfirmation('');
+    setDeliveryError('');
+    setIsSendingResponse(true);
+
+    try {
+      const updated = await sendStaffResponse(selectedRequest.id, textToSend);
+      if (updated) {
+        setResponseDraft(updated.staffResponse || textToSend);
+        setStaffSpokenDraft('');
+        staffSpeechTranslator.resetLiveSpeech();
+        staffSpeechRecognition.resetTranscript();
+        setSentConfirmation(
+          `Response sent to ${updated.id}. Visible on the Patient Dashboard.`
+        );
+      }
+    } catch (err) {
+      setDeliveryError(err?.message || 'Unable to send staff response.');
+    } finally {
+      setIsSendingResponse(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!selectedRequest) {
+      lastDraftTargetIdRef.current = null;
+      return;
+    }
+    if (lastDraftTargetIdRef.current !== selectedRequest.id) {
+      lastDraftTargetIdRef.current = selectedRequest.id;
+      setResponseDraft(selectedRequest.staffResponse || '');
+      setSentConfirmation('');
+      setDeliveryError('');
+    }
+  }, [selectedRequest]);
+
   const handleOpenRequest = (requestId) => {
     setSelectedRequestId(requestId);
     setSentConfirmation('');
+    setDeliveryError('');
     const target = requests.find((r) => r.id === requestId);
+    lastDraftTargetIdRef.current = requestId;
     setResponseDraft(target?.staffResponse || '');
   };
 
   const handleQuickResponseClick = (quickText) => {
     setSentConfirmation('');
+    setDeliveryError('');
     setResponseDraft(quickText);
   };
 
   const handleSendResponse = async (event) => {
     event.preventDefault();
-    if (!selectedRequest || !responseDraft.trim()) return;
+    if (!selectedRequest || !responseDraft.trim() || isSendingResponse) return;
+
+    setSentConfirmation('');
+    setDeliveryError('');
+    setIsSendingResponse(true);
 
     try {
       const updated = await sendStaffResponse(selectedRequest.id, responseDraft);
@@ -62,7 +178,9 @@ export function StaffDashboard() {
         );
       }
     } catch (err) {
-      setSentConfirmation(err?.message || 'Unable to send staff response.');
+      setDeliveryError(err?.message || 'Unable to send staff response.');
+    } finally {
+      setIsSendingResponse(false);
     }
   };
 
@@ -111,7 +229,7 @@ export function StaffDashboard() {
         </div>
       </div>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         {/* Unified Live KPI Bar */}
         <section
           aria-label="Request summary metrics"
@@ -137,10 +255,10 @@ export function StaffDashboard() {
           </div>
         </section>
 
-        {/* Master-Detail Workspace */}
+        {/* Master-Detail Split-Screen Workspace */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left Queue */}
-          <section className="space-y-3 lg:col-span-5" aria-labelledby="incoming-heading">
+          <section className="space-y-3 lg:col-span-4" aria-labelledby="incoming-heading">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="incoming-heading"
@@ -195,150 +313,155 @@ export function StaffDashboard() {
             )}
           </section>
 
-          {/* Right Reply Editor */}
-          <section className="lg:col-span-7" aria-labelledby="details-heading">
-            <div className="ab-card overflow-hidden rounded-lg lg:sticky lg:top-20">
-              {!selectedRequest ? (
-                <div className="p-12 text-center text-sm text-[#516170]">
-                  Select a request from the queue to view details and reply.
-                </div>
-              ) : (
-                <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#284973] bg-[#142B4A] px-5 py-4 text-[#FFFFFF]">
-                    <div>
-                      <span className="font-mono text-xs font-semibold text-[#9AB0C7]">
-                        {selectedRequest.id} &middot; {selectedRequest.createdAt}
-                      </span>
-                      <h2
-                        id="details-heading"
-                        className="mt-0.5 text-lg font-semibold text-[#FFFFFF]"
-                      >
-                        {selectedRequest.category}
-                      </h2>
-                    </div>
+          {/* Right Split-Screen Communication & Reply Editor */}
+          <section className="lg:col-span-8" aria-labelledby="details-heading">
+            <h2 id="details-heading" className="sr-only">
+              Split-screen patient message and staff communication
+            </h2>
+            <div className="lg:sticky lg:top-20">
+              <SplitScreenCommunication
+                request={selectedRequest}
+                role="staff"
+                localParticipantName={user?.fullName || user?.email || 'Hospital Staff'}
+                webRtc={webRtc}
+                patientLanguage={selectedRequest?.language || 'en'}
+                staffLanguage={staffLanguage}
+                onChangeStaffLanguage={(nextLang) => {
+                  staffSpeechRecognition.stopListening();
+                  setStaffLanguage(nextLang);
+                }}
+                staffLiveSpeech={staffSpeechTranslator.liveSpeech}
+                staffLiveTranslation={staffSpeechTranslator.liveTranslation}
+                staffSpeechControls={{
+                  languageCode: staffLanguage,
+                  isSupported: staffSpeechRecognition.isSupported,
+                  isListening: staffSpeechRecognition.isListening,
+                  startListening: staffSpeechRecognition.startListening,
+                  stopListening: staffSpeechRecognition.stopListening,
+                  error: staffSpeechRecognition.error,
+                  hasDraft: Boolean(staffSpokenDraft.trim()),
+                  isSending: isSendingResponse,
+                  onInsertDraft: () => {
+                    setResponseDraft(staffSpokenDraft);
+                    setSentConfirmation('');
+                    setDeliveryError('');
+                  },
+                  onSendDraft: selectedRequest ? handleSendSpokenStaffReply : null,
+                  onReset: () => {
+                    setStaffSpokenDraft('');
+                    staffSpeechTranslator.resetLiveSpeech();
+                    staffSpeechRecognition.resetTranscript();
+                  },
+                }}
+                ttsControls={{
+                  isSupported: ttsEnabled && staffSpeechSynthesis.isSupported,
+                  isSpeaking: staffSpeechSynthesis.isSpeaking,
+                  isMuted: ttsMuted,
+                  speechError: staffSpeechSynthesis.speechError,
+                  onToggleMute: () => {
+                    setTtsMuted((prev) => {
+                      const next = !prev;
+                      if (next) staffSpeechSynthesis.stop();
+                      return next;
+                    });
+                  },
+                  onPlayText: (text, targetLang) => {
+                    if (!ttsMuted && ttsEnabled) {
+                      staffSpeechSynthesis.speak(
+                        text,
+                        getSpeechLocaleForLanguage(targetLang || staffLanguage)
+                      );
+                    }
+                  },
+                  onStop: staffSpeechSynthesis.stop,
+                }}
+                isLoading={isInitialLoading}
+                syncError={syncError}
+                emptyDescription="Select a request from the incoming queue to view the split-screen video consultation, inspect translations, and send a reply."
+                liveTranslationFooter={
+                  selectedRequest ? (
+                    <div className="space-y-4">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#637381]">
+                          Quick Replies
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {QUICK_RESPONSES.map((text) => (
+                            <button
+                              key={text}
+                              type="button"
+                              onClick={() => handleQuickResponseClick(text)}
+                              className="ab-btn-secondary min-h-[36px] rounded-md px-3 py-1.5 text-left text-xs font-medium"
+                            >
+                              {text}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge status={selectedRequest.status} />
-                      {selectedRequest.patientFeedback === 'understood' && (
-                        <StatusBadge status="understood" />
+                      <form
+                        onSubmit={handleSendResponse}
+                        className="space-y-3 border-t border-[#E1E8ED] pt-4"
+                      >
+                        <label
+                          htmlFor="staff-response-textarea"
+                          className="block text-sm font-semibold text-[#172B3A]"
+                        >
+                          Staff Response
+                        </label>
+                        <textarea
+                          id="staff-response-textarea"
+                          rows={3}
+                          value={responseDraft}
+                          onChange={(e) => {
+                            setSentConfirmation('');
+                            setDeliveryError('');
+                            setResponseDraft(e.target.value);
+                          }}
+                          placeholder="Write a clear, calm instruction (e.g., Please go to counter number 3 with your appointment slip.)"
+                          className="ab-input w-full resize-y rounded-md p-3 text-sm"
+                        />
+
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <span className="text-xs text-[#637381]">
+                            Keep sentences short and direct.
+                          </span>
+
+                          <button
+                            type="submit"
+                            disabled={!responseDraft.trim() || isSendingResponse}
+                            className="ab-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded-md px-5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <Send className="h-4 w-4" aria-hidden="true" />
+                            <span>{isSendingResponse ? 'Sending...' : 'Send Response'}</span>
+                          </button>
+                        </div>
+                      </form>
+
+                      {deliveryError && (
+                        <div
+                          className="flex items-start gap-2 rounded-md border border-[#E8B8B4] bg-[#FDF0EF] px-3.5 py-2.5 text-xs font-semibold text-[#9E2A22]"
+                          role="alert"
+                        >
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{deliveryError}</span>
+                        </div>
+                      )}
+
+                      {sentConfirmation && (
+                        <div
+                          className="flex items-center gap-2 rounded-md border border-[#A8DFD8] bg-[#DDF3F0] px-3.5 py-2.5 text-sm font-semibold text-[#0D6E6B]"
+                          role="status"
+                          aria-live="polite"
+                        >
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#159A96]" aria-hidden="true" />
+                          <span>{sentConfirmation}</span>
+                        </div>
                       )}
                     </div>
-                  </div>
-
-                  <div className="space-y-5 p-5 sm:p-6">
-                    <div className="border-l-4 border-[#159A96] bg-[#F3F6F8] py-3 pl-4 pr-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#637381]">
-                        Visitor Message
-                      </p>
-                      <p className="mt-1 text-base font-semibold text-[#172B3A]">
-                        {selectedRequest.message}
-                      </p>
-                    </div>
-
-                    {selectedRequest.selectedPictograms?.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {selectedRequest.selectedPictograms.map((pic) => (
-                          <span
-                            key={pic.id}
-                            className="rounded border border-[#A8DFD8] bg-[#DDF3F0] px-2.5 py-1 text-xs font-semibold text-[#0D6E6B]"
-                          >
-                            {pic.label}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {selectedRequest.simplifiedExplanation && (
-                      <div className="rounded-md border border-[#A8DFD8] bg-[#DDF3F0] p-3.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0D6E6B]">
-                          Simplified View Shown to Visitor
-                        </p>
-                        <p className="mt-1 whitespace-pre-line text-sm text-[#172B3A]">
-                          {selectedRequest.simplifiedExplanation}
-                        </p>
-                      </div>
-                    )}
-
-                    {selectedRequest.clarificationNote && (
-                      <div className="rounded-md border border-[#E6CFA0] bg-[#FEF6E6] p-3.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8A5300]">
-                          Visitor Clarification Requested
-                        </p>
-                        <p className="mt-1 text-sm font-medium text-[#172B3A]">
-                          {selectedRequest.clarificationNote}
-                        </p>
-                      </div>
-                    )}
-
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#637381]">
-                        Quick Replies
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {QUICK_RESPONSES.map((text) => (
-                          <button
-                            key={text}
-                            type="button"
-                            onClick={() => handleQuickResponseClick(text)}
-                            className="ab-btn-secondary min-h-[36px] rounded-md px-3 py-1.5 text-left text-xs font-medium"
-                          >
-                            {text}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <form
-                      onSubmit={handleSendResponse}
-                      className="space-y-3 border-t border-[#E1E8ED] pt-4"
-                    >
-                      <label
-                        htmlFor="staff-response-textarea"
-                        className="block text-sm font-semibold text-[#172B3A]"
-                      >
-                        Staff Response
-                      </label>
-                      <textarea
-                        id="staff-response-textarea"
-                        rows={4}
-                        value={responseDraft}
-                        onChange={(e) => {
-                          setSentConfirmation('');
-                          setResponseDraft(e.target.value);
-                        }}
-                        placeholder="Write a clear, calm instruction (e.g., Please go to counter number 3 with your appointment slip.)"
-                        className="ab-input w-full resize-y rounded-md p-3.5 text-sm sm:text-base"
-                      />
-
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-xs text-[#637381]">
-                          Keep sentences short and direct.
-                        </span>
-
-                        <button
-                          type="submit"
-                          disabled={!responseDraft.trim()}
-                          className="ab-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded-md px-5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <Send className="h-4 w-4" aria-hidden="true" />
-                          <span>Send Response</span>
-                        </button>
-                      </div>
-                    </form>
-
-                    {sentConfirmation && (
-                      <div
-                        className="flex items-center gap-2 rounded-md border border-[#A8DFD8] bg-[#DDF3F0] px-3.5 py-2.5 text-sm font-semibold text-[#0D6E6B]"
-                        role="status"
-                        aria-live="polite"
-                      >
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#159A96]" aria-hidden="true" />
-                        <span>{sentConfirmation}</span>
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
+                  ) : null
+                }
+              />
             </div>
           </section>
         </div>

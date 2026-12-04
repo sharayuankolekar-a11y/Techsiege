@@ -21,6 +21,8 @@ export function CommunicationProvider({ children }) {
   const [requests, setRequests] = useState([]);
   const [activePatientRequestId, setActivePatientRequestId] = useState(null);
   const [backendConnected, setBackendConnected] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(false);
+  const [syncError, setSyncError] = useState('');
 
   const channelRef = useRef(null);
   const requestsRef = useRef(requests);
@@ -65,12 +67,14 @@ export function CommunicationProvider({ children }) {
       if (Array.isArray(data?.requests)) {
         setRequests(data.requests);
         setBackendConnected(true);
+        setSyncError('');
         return data.requests;
       }
     } catch (err) {
       if (err?.isNetworkError) {
         setBackendConnected(false);
       }
+      setSyncError(err?.message || 'Unable to sync communication updates from server.');
     }
     return null;
   }, [accessToken, authLoading, isAuthenticated]);
@@ -82,10 +86,13 @@ export function CommunicationProvider({ children }) {
       setRequests([]);
       setActivePatientRequestId(null);
       setBackendConnected(false);
+      setIsInitialLoading(false);
+      setSyncError('');
       return undefined;
     }
 
     let active = true;
+    setIsInitialLoading(true);
 
     const loadAuthenticatedRequests = async () => {
       try {
@@ -93,6 +100,7 @@ export function CommunicationProvider({ children }) {
         if (active && Array.isArray(data?.requests)) {
           setRequests(data.requests);
           setBackendConnected(true);
+          setSyncError('');
           if (
             user.role === 'patient' &&
             !clearedByUserRef.current &&
@@ -101,9 +109,16 @@ export function CommunicationProvider({ children }) {
             setActivePatientRequestId((prev) => prev || data.requests[0].id);
           }
         }
-      } catch {
+      } catch (err) {
         if (active) {
-          setBackendConnected(false);
+          if (err?.isNetworkError) {
+            setBackendConnected(false);
+          }
+          setSyncError(err?.message || 'Unable to load messages from server.');
+        }
+      } finally {
+        if (active) {
+          setIsInitialLoading(false);
         }
       }
     };
@@ -114,14 +129,38 @@ export function CommunicationProvider({ children }) {
       syncRequestsFromBackend();
     };
 
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        syncRequestsFromBackend();
+      }
+    };
+
+    const pollInterval =
+      typeof window !== 'undefined'
+        ? window.setInterval(() => {
+            if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+              syncRequestsFromBackend();
+            }
+          }, 3000)
+        : null;
+
     if (typeof window !== 'undefined') {
       window.addEventListener('focus', handleWindowFocus);
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
     }
 
     return () => {
       active = false;
+      if (pollInterval) {
+        window.clearInterval(pollInterval);
+      }
       if (typeof window !== 'undefined') {
         window.removeEventListener('focus', handleWindowFocus);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
       }
     };
   }, [accessToken, authLoading, isAuthenticated, syncRequestsFromBackend, user]);
@@ -146,6 +185,11 @@ export function CommunicationProvider({ children }) {
       } else if (type === 'REQUEST_UPDATED') {
         if (user.role === 'staff' || payload.patientId === user.id) {
           applyRequestPatch(payload.id, () => payload);
+        }
+      } else if (type === 'REQUEST_DELETED') {
+        setRequests((prev) => prev.filter((item) => item.id !== payload.id));
+        if (activePatientRequestId === payload.id) {
+          setActivePatientRequestId(null);
         }
       } else if (type === 'SESSION_RESET') {
         syncRequestsFromBackend();
@@ -235,6 +279,24 @@ export function CommunicationProvider({ children }) {
     [accessToken, applyRequestPatch, broadcastEvent]
   );
 
+  const repeatPatientResponse = useCallback(
+    async (requestId) => {
+      if (!accessToken) {
+        throw new Error('Authentication required. Please sign in with Google.');
+      }
+
+      const updated = await communicationApi.repeatRequestResponse(
+        requestId,
+        accessToken
+      );
+      setBackendConnected(true);
+      applyRequestPatch(requestId, () => updated);
+      broadcastEvent('REQUEST_UPDATED', updated);
+      return updated;
+    },
+    [accessToken, applyRequestPatch, broadcastEvent]
+  );
+
   const requestPlainLanguage = useCallback(
     async (requestId) => {
       const target = requestsRef.current.find((item) => item.id === requestId);
@@ -299,6 +361,23 @@ export function CommunicationProvider({ children }) {
     [accessToken, applyRequestPatch, broadcastEvent]
   );
 
+  const deletePatientRequest = useCallback(
+    async (requestId) => {
+      if (!accessToken) {
+        throw new Error('Authentication required. Please sign in with Google.');
+      }
+
+      const removed = await communicationApi.deleteRequest(requestId, accessToken);
+      setBackendConnected(true);
+      clearedByUserRef.current = true;
+      setRequests((prev) => prev.filter((item) => item.id !== requestId));
+      setActivePatientRequestId((prev) => (prev === requestId ? null : prev));
+      broadcastEvent('REQUEST_DELETED', { id: requestId });
+      return removed;
+    },
+    [accessToken, broadcastEvent]
+  );
+
   const clearActivePatientRequest = useCallback(() => {
     clearedByUserRef.current = true;
     setActivePatientRequestId(null);
@@ -336,11 +415,15 @@ export function CommunicationProvider({ children }) {
       clearActivePatientRequest,
       stats,
       backendConnected,
+      isInitialLoading,
+      syncError,
       sendPatientRequest,
       sendStaffResponse,
       confirmPatientUnderstanding,
+      repeatPatientResponse,
       requestPlainLanguage,
       submitPatientClarification,
+      deletePatientRequest,
       resetDemoSession,
     }),
     [
@@ -350,11 +433,15 @@ export function CommunicationProvider({ children }) {
       clearActivePatientRequest,
       stats,
       backendConnected,
+      isInitialLoading,
+      syncError,
       sendPatientRequest,
       sendStaffResponse,
       confirmPatientUnderstanding,
+      repeatPatientResponse,
       requestPlainLanguage,
       submitPatientClarification,
+      deletePatientRequest,
       resetDemoSession,
     ]
   );

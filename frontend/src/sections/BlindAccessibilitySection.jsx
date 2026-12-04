@@ -19,8 +19,8 @@ const KEYBOARD_SHORTCUTS = [
 ];
 
 const LANDMARK_ROUTES = [
-  { label: 'Go to Patient Communication Bridge', to: '/patient' },
-  { label: 'Go to Autism Support Section', to: '/autism' },
+  { label: 'Go to Patient Communication Bridge', to: '/patient/dashboard' },
+  { label: 'Go to Knowledge Hub', to: '/knowledge-hub' },
   { label: 'Go to Deafblind Accessibility Section', to: '/deafblind' },
   { label: 'Go to Full Accessibility Settings', to: '/accessibility' },
 ];

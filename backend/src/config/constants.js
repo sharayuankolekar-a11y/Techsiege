@@ -117,6 +117,29 @@ const QUICK_RESPONSES = [
   'Do you need further assistance?',
 ];
 
+const QUICK_RESPONSE_TRANSLATIONS = {
+  'Please proceed to registration counter.': {
+    kn: 'ದಯವಿಟ್ಟು ನೋಂದಣಿ ಕೌಂಟರ್‌ಗೆ ತೆರಳಿ.',
+    hi: 'कृपया पंजीकरण काउंटर पर जाएँ।',
+  },
+  'Please wait here.': {
+    kn: 'ದಯವಿಟ್ಟು ಇಲ್ಲಿ ಕಾಯಿರಿ.',
+    hi: 'कृपया यहाँ प्रतीक्षा करें।',
+  },
+  'We will call someone to assist you.': {
+    kn: 'ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು ನಾವು ಯಾರನ್ನಾದರೂ ಕರೆಯುತ್ತೇವೆ.',
+    hi: 'हम आपकी सहायता के लिए किसी को बुला रहे हैं।',
+  },
+  'Please show your appointment document.': {
+    kn: 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ದಾಖಲೆಯನ್ನು ತೋರಿಸಿ.',
+    hi: 'कृपया अपना अपॉइंटमेंट दस्तावेज़ दिखाएँ।',
+  },
+  'Do you need further assistance?': {
+    kn: 'ನಿಮಗೆ ಇನ್ನಷ್ಟು ಸಹಾಯ ಬೇಕೇ?',
+    hi: 'क्या आपको और सहायता चाहिए?',
+  },
+};
+
 const ACCESSIBILITY_NEEDS = [
   {
     id: 'speech',
@@ -180,6 +203,7 @@ module.exports = {
   LANGUAGE_OPTIONS,
   LANGUAGE_NAMES,
   QUICK_RESPONSES,
+  QUICK_RESPONSE_TRANSLATIONS,
   ACCESSIBILITY_NEEDS,
   INITIAL_DEMO_REQUESTS,
 };

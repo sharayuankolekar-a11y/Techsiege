@@ -9,6 +9,7 @@ const {
   getLessonQuerySchema,
   idParamSchema,
   listCardsQuerySchema,
+  ttsQuerySchema,
   listLessonsQuerySchema,
   listQuizzesQuerySchema,
   saveProgressSchema,
@@ -38,6 +39,12 @@ router.get(
   '/cards',
   validateRequest({ query: listCardsQuerySchema }),
   knowledgeController.getCards
+);
+
+router.get(
+  '/tts',
+  validateRequest({ query: ttsQuerySchema }),
+  knowledgeController.getSpeechAudio
 );
 
 router.get('/resources', knowledgeController.getResources);

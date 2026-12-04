@@ -13,6 +13,8 @@ process.env.AI_RATE_LIMIT_MAX = '1000';
 process.env.SUPABASE_URL = '';
 process.env.SUPABASE_SERVICE_ROLE_KEY = '';
 process.env.SUPABASE_SECRET_KEY = '';
+process.env.AUTHORIZED_PATIENT_EMAIL = 'patient.test@example.com';
+process.env.AUTHORIZED_STAFF_EMAIL = 'staff.test@example.com';
 
 const { app } = require('../src/app');
 const supabaseConfig = require('../src/config/supabase');
@@ -50,23 +52,23 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
       if (token === 'patient-token') {
         return {
           id: PATIENT_ID,
-          email: 'sharayuankolekar765@gmail.com',
+          email: 'patient.test@example.com',
           email_confirmed_at: '2026-01-01T00:00:00Z',
-          user_metadata: { full_name: 'Sharayu Patient' },
+          user_metadata: { full_name: 'Test Patient' },
         };
       }
       if (token === 'staff-token') {
         return {
           id: STAFF_ID,
-          email: 'shravyanaik1832@gmail.com',
+          email: 'staff.test@example.com',
           email_confirmed_at: '2026-01-01T00:00:00Z',
-          user_metadata: { full_name: 'Shravya Staff' },
+          user_metadata: { full_name: 'Test Staff' },
         };
       }
       if (token === 'unconfirmed-patient-token') {
         return {
           id: PATIENT_ID,
-          email: 'sharayuankolekar765@gmail.com',
+          email: 'patient.test@example.com',
           email_confirmed_at: null,
           user_metadata: { full_name: 'Unconfirmed Spoof' },
         };
@@ -74,7 +76,7 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
       if (token === 'unauthorized-token') {
         return {
           id: '99999999-9999-4999-8999-999999999999',
-          email: 'unauthorised.user@gmail.com',
+          email: 'unauthorised.user@example.com',
           email_confirmed_at: '2026-01-01T00:00:00Z',
           user_metadata: { full_name: 'Random Visitor' },
         };
@@ -101,10 +103,10 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
   });
 
   it('1. Assigns trusted roles strictly by server allowlist and rejects all others', () => {
-    assert.equal(authService.getAuthorizedRoleForEmail('sharayuankolekar765@gmail.com'), 'patient');
-    assert.equal(authService.getAuthorizedRoleForEmail('SHARAYUANKOLEKAR765@GMAIL.COM'), 'patient');
-    assert.equal(authService.getAuthorizedRoleForEmail('shravyanaik1832@gmail.com'), 'staff');
-    assert.equal(authService.getAuthorizedRoleForEmail('someoneelse@gmail.com'), null);
+    assert.equal(authService.getAuthorizedRoleForEmail('patient.test@example.com'), 'patient');
+    assert.equal(authService.getAuthorizedRoleForEmail('PATIENT.TEST@EXAMPLE.COM'), 'patient');
+    assert.equal(authService.getAuthorizedRoleForEmail('staff.test@example.com'), 'staff');
+    assert.equal(authService.getAuthorizedRoleForEmail('someoneelse@example.com'), null);
     assert.equal(authService.getAuthorizedRoleForEmail(''), null);
   });
 
@@ -150,14 +152,14 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
     });
     assert.equal(patientMe.status, 200);
     assert.equal(patientMe.body.data.user.role, 'patient');
-    assert.equal(patientMe.body.data.user.email, 'sharayuankolekar765@gmail.com');
+    assert.equal(patientMe.body.data.user.email, 'patient.test@example.com');
 
     const staffMe = await api('/api/auth/me', {
       headers: { Authorization: 'Bearer staff-token' },
     });
     assert.equal(staffMe.status, 200);
     assert.equal(staffMe.body.data.user.role, 'staff');
-    assert.equal(staffMe.body.data.user.email, 'shravyanaik1832@gmail.com');
+    assert.equal(staffMe.body.data.user.email, 'staff.test@example.com');
   });
 
   it('4. Enforces Patient creation, Staff permissions, feedback, simplification & ownership isolation', async () => {
@@ -322,7 +324,7 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
       await assert.rejects(
         () =>
           authService.syncAuthorizedProfile(
-            { id: PATIENT_ID, email: 'sharayuankolekar765@gmail.com', user_metadata: {} },
+            { id: PATIENT_ID, email: 'patient.test@example.com', user_metadata: {} },
             'patient'
           ),
         (err) => {
@@ -369,5 +371,172 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
     });
     assert.equal(normalPatientRes.status, 200);
     assert.equal(normalPatientRes.body.data.user.role, 'patient');
+  });
+
+  it('7. End-to-end bilingual Patient -> Staff -> Patient workflow, 4 confirmation actions, and verified deletion', async () => {
+    const prevKey = env.groqApiKey;
+    env.groqApiKey = 'test-groq-key';
+    const translateStub = mock.method(
+      groqAiService,
+      'translateText',
+      async ({ text, targetLanguage }) => {
+        if (targetLanguage === 'en' && text.includes('ಬಿಸಿ ನೀರು')) {
+          return { translatedText: 'I need warm water please.', sourceLanguage: 'kn', targetLanguage: 'en' };
+        }
+        if (targetLanguage === 'en' && text.includes('ಹೆಚ್ಚು ನೋವು')) {
+          return { translatedText: 'I meant more pain in my left arm.', sourceLanguage: 'kn', targetLanguage: 'en' };
+        }
+        if (targetLanguage === 'kn' && text.includes('counter number 3')) {
+          return { translatedText: 'ದಯವಿಟ್ಟು ಕೌಂಟರ್ ಸಂಖ್ಯೆ 3 ಕ್ಕೆ ತೆರಳಿ.', sourceLanguage: 'en', targetLanguage: 'kn' };
+        }
+        return { translatedText: `[${targetLanguage}] ${text}`, sourceLanguage: 'auto', targetLanguage };
+      }
+    );
+    const simplifyStub = mock.method(
+      groqAiService,
+      'simplifyText',
+      async ({ language }) => ({
+        simplifiedText: '1. ಕೌಂಟರ್ 3 ಕ್ಕೆ ಹೋಗಿ.',
+        language,
+        source: 'backend-ai',
+        model: 'mock-groq-model',
+      })
+    );
+
+    try {
+      // 1. Patient sends request in Kannada
+      const created = await api('/api/requests', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer patient-token' },
+        body: JSON.stringify({
+          selectedPictograms: ['need-water'],
+          customMessage: 'ಬಿಸಿ ನೀರು ಬೇಕು',
+          language: 'kn',
+        }),
+      });
+      assert.equal(created.status, 201);
+      const reqId = created.body.data.request.id;
+      assert.ok(created.body.data.request.originalMessage.includes('ನನಗೆ ನೀರು ಬೇಕು.'));
+      assert.ok(created.body.data.request.translatedForStaff.includes('I need warm water please.'));
+
+      // 2. Staff fetches queue & sees both original and English translation
+      const staffQueue = await api('/api/requests', {
+        headers: { Authorization: 'Bearer staff-token' },
+      });
+      assert.equal(staffQueue.status, 200);
+      const staffItem = staffQueue.body.data.requests.find((r) => r.id === reqId);
+      assert.ok(staffItem);
+      assert.equal(staffItem.language, 'kn');
+      assert.ok(staffItem.originalMessage.includes('ಬಿಸಿ ನೀರು ಬೇಕು'));
+      assert.ok(staffItem.translatedForStaff.includes('I need warm water please.'));
+
+      // 3. Staff responds -> Patient receives Kannada translation
+      const responded = await api(`/api/requests/${reqId}/respond`, {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer staff-token' },
+        body: JSON.stringify({ staffResponse: 'Please go to counter number 3.' }),
+      });
+      assert.equal(responded.status, 200);
+      assert.equal(
+        responded.body.data.request.translatedStaffResponse,
+        'ದಯವಿಟ್ಟು ಕೌಂಟರ್ ಸಂಖ್ಯೆ 3 ಕ್ಕೆ ತೆರಳಿ.'
+      );
+
+      // 4a. Patient action: Repeat.
+      const repeated = await api(`/api/requests/${reqId}/repeat`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer patient-token' },
+      });
+      assert.equal(repeated.status, 200);
+      assert.equal(repeated.body.data.request.repeatRequested, true);
+
+      // 4b. Patient action: Explain more simply.
+      const simplified = await api(`/api/requests/${reqId}/simplify`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer patient-token' },
+      });
+      assert.equal(simplified.status, 200);
+      assert.equal(simplified.body.data.request.simplifiedExplanation, '1. ಕೌಂಟರ್ 3 ಕ್ಕೆ ಹೋಗಿ.');
+
+      // 4c. Patient action: That is not what I meant.
+      const clarified = await api(`/api/requests/${reqId}/clarify`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer patient-token' },
+        body: JSON.stringify({ clarificationNote: 'ಹೆಚ್ಚು ನೋವು ಇದೆ' }),
+      });
+      assert.equal(clarified.status, 200);
+      assert.equal(clarified.body.data.request.status, 'pending');
+      assert.equal(clarified.body.data.request.patientFeedback, 'clarification_requested');
+      assert.equal(
+        clarified.body.data.request.clarificationTranslatedForStaff,
+        'I meant more pain in my left arm.'
+      );
+
+      // 4d. Staff replies again & Patient confirms understanding ("I understand.")
+      await api(`/api/requests/${reqId}/respond`, {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer staff-token' },
+        body: JSON.stringify({ staffResponse: 'Please wait here.' }),
+      });
+      const confirmed = await api(`/api/requests/${reqId}/confirm`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer patient-token' },
+      });
+      assert.equal(confirmed.status, 200);
+      assert.equal(confirmed.body.data.request.patientFeedback, 'understood');
+
+      // 5. Verified privacy deletion: staff cannot delete patient request, owning patient can, and record is gone
+      const staffDel = await api(`/api/requests/${reqId}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer staff-token' },
+      });
+      assert.equal(staffDel.status, 403);
+
+      const patientDel = await api(`/api/requests/${reqId}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer patient-token' },
+      });
+      assert.equal(patientDel.status, 200);
+      assert.equal(patientDel.body.data.deletedId, reqId);
+
+      const afterDeleteGet = await api(`/api/requests/${reqId}`, {
+        headers: { Authorization: 'Bearer patient-token' },
+      });
+      assert.equal(afterDeleteGet.status, 404);
+      assert.equal(afterDeleteGet.body.error.code, 'REQUEST_NOT_FOUND');
+    } finally {
+      translateStub.mock.restore();
+      simplifyStub.mock.restore();
+      env.groqApiKey = prevKey;
+    }
+  });
+
+  it('8. Fails closed when AUTHORIZED_PATIENT_EMAIL or AUTHORIZED_STAFF_EMAIL is missing', async () => {
+    const prevPatient = env.authorizedPatientEmail;
+    const prevStaff = env.authorizedStaffEmail;
+
+    try {
+      env.authorizedPatientEmail = '';
+      env.authorizedStaffEmail = '';
+
+      assert.equal(authService.getAuthorizedRoleForEmail('patient.test@example.com'), null);
+      assert.equal(authService.getAuthorizedRoleForEmail('staff.test@example.com'), null);
+
+      const deniedAll = await api('/api/auth/me', {
+        headers: { Authorization: 'Bearer patient-token' },
+      });
+      assert.equal(deniedAll.status, 503);
+      assert.equal(deniedAll.body.error.code, 'AUTH_ALLOWLIST_NOT_CONFIGURED');
+
+      env.authorizedPatientEmail = 'patient.test@example.com';
+      const staffMissing = await api('/api/auth/me?requiredRole=staff', {
+        headers: { Authorization: 'Bearer staff-token' },
+      });
+      assert.equal(staffMissing.status, 503);
+      assert.equal(staffMissing.body.error.code, 'AUTH_ALLOWLIST_NOT_CONFIGURED');
+    } finally {
+      env.authorizedPatientEmail = prevPatient;
+      env.authorizedStaffEmail = prevStaff;
+    }
   });
 });

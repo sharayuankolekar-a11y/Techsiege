@@ -53,6 +53,13 @@ router.post(
 );
 
 router.post(
+  '/:id/repeat',
+  requireRole('patient'),
+  validateRequest({ params: requestIdParamSchema }),
+  requestController.repeatRequestResponse
+);
+
+router.post(
   '/:id/clarify',
   requireRole('patient'),
   validateRequest({ params: requestIdParamSchema, body: clarifyRequestSchema }),

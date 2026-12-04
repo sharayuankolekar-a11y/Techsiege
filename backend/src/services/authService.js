@@ -10,8 +10,12 @@ const UNAUTHORIZED_STAFF_MESSAGE =
 function getAuthorizedRoleForEmail(email) {
   const normalized = (email || '').trim().toLowerCase();
   if (!normalized) return null;
-  if (normalized === env.authorizedPatientEmail) return 'patient';
-  if (normalized === env.authorizedStaffEmail) return 'staff';
+  if (env.authorizedPatientEmail && normalized === env.authorizedPatientEmail) {
+    return 'patient';
+  }
+  if (env.authorizedStaffEmail && normalized === env.authorizedStaffEmail) {
+    return 'staff';
+  }
   return null;
 }
 
@@ -122,6 +126,22 @@ async function syncAuthorizedProfile(authUser, assignedRole) {
 
 async function authenticateRequestToken(accessToken, options = {}) {
   const { requiredRole = null } = options;
+
+  if (!env.authorizedPatientEmail && !env.authorizedStaffEmail) {
+    throw new AppError(
+      'Authorization allowlist is not configured on the server. Set AUTHORIZED_PATIENT_EMAIL and AUTHORIZED_STAFF_EMAIL in backend/.env.',
+      503,
+      'AUTH_ALLOWLIST_NOT_CONFIGURED'
+    );
+  }
+  if (requiredRole === 'staff' && !env.authorizedStaffEmail) {
+    throw new AppError(
+      'Staff authorization allowlist is not configured on the server. Set AUTHORIZED_STAFF_EMAIL in backend/.env.',
+      503,
+      'AUTH_ALLOWLIST_NOT_CONFIGURED'
+    );
+  }
+
   const authUser = await module.exports.verifyAccessToken(accessToken);
 
   if (!authUser.email_confirmed_at) {
