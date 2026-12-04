@@ -31,7 +31,7 @@ export default function RequestSummary({ message, mode, serviceRequest, language
       <p className="mt-5 text-sm text-slate-700">Check these details before sending.</p>
       <button
         type="button"
-        disabled={disabled || !message || !mode}
+        disabled={disabled || !message || !mode || !serviceRequest}
         onClick={onConfirm}
         className="mt-3 min-h-12 rounded-xl bg-teal-800 px-6 py-3 font-bold text-white hover:bg-teal-900 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:bg-slate-400"
       >
