@@ -10,10 +10,25 @@ const UNAUTHORIZED_STAFF_MESSAGE =
 function getAuthorizedRoleForEmail(email) {
   const normalized = (email || '').trim().toLowerCase();
   if (!normalized) return null;
-  if (env.authorizedPatientEmail && normalized === env.authorizedPatientEmail) {
+
+  const patientList = Array.isArray(env.authorizedPatientEmails)
+    ? env.authorizedPatientEmails
+    : [];
+  const staffList = Array.isArray(env.authorizedStaffEmails)
+    ? env.authorizedStaffEmails
+    : [];
+
+  const inPatient = patientList.includes(normalized);
+  const inStaff = staffList.includes(normalized);
+
+  // Reject ambiguous accounts present in both allowlists rather than guessing a role
+  if (inPatient && inStaff) {
+    return null;
+  }
+  if (inPatient) {
     return 'patient';
   }
-  if (env.authorizedStaffEmail && normalized === env.authorizedStaffEmail) {
+  if (inStaff) {
     return 'staff';
   }
   return null;
@@ -127,14 +142,21 @@ async function syncAuthorizedProfile(authUser, assignedRole) {
 async function authenticateRequestToken(accessToken, options = {}) {
   const { requiredRole = null } = options;
 
-  if (!env.authorizedPatientEmail && !env.authorizedStaffEmail) {
+  const patientList = Array.isArray(env.authorizedPatientEmails)
+    ? env.authorizedPatientEmails
+    : [];
+  const staffList = Array.isArray(env.authorizedStaffEmails)
+    ? env.authorizedStaffEmails
+    : [];
+
+  if (patientList.length === 0 && staffList.length === 0) {
     throw new AppError(
       'Authorization allowlist is not configured on the server. Set AUTHORIZED_PATIENT_EMAIL and AUTHORIZED_STAFF_EMAIL in backend/.env.',
       503,
       'AUTH_ALLOWLIST_NOT_CONFIGURED'
     );
   }
-  if (requiredRole === 'staff' && !env.authorizedStaffEmail) {
+  if (requiredRole === 'staff' && staffList.length === 0) {
     throw new AppError(
       'Staff authorization allowlist is not configured on the server. Set AUTHORIZED_STAFF_EMAIL in backend/.env.',
       503,

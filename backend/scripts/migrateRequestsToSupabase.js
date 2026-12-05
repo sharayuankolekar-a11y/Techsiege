@@ -17,10 +17,15 @@ async function migrate() {
 
   const supabase = getSupabaseAdmin();
 
+  if (!Array.isArray(env.authorizedPatientEmails) || env.authorizedPatientEmails.length === 0) {
+    throw new Error('AUTHORIZED_PATIENT_EMAIL must be configured in backend/.env before running migration.');
+  }
+
   const { data: patientProfile, error: profileErr } = await supabase
     .from('profiles')
     .select('id, email, role')
-    .eq('email', env.authorizedPatientEmail)
+    .in('email', env.authorizedPatientEmails)
+    .limit(1)
     .maybeSingle();
 
   if (profileErr) {
@@ -28,7 +33,7 @@ async function migrate() {
   }
   if (!patientProfile) {
     throw new Error(
-      `Authorised patient profile (${env.authorizedPatientEmail}) was not found in public.profiles yet. Have the patient sign in once with Google first, or run the SQL backfill.`
+      `Authorised patient profile (${env.authorizedPatientEmails.join(', ')}) was not found in public.profiles yet. Have the patient sign in once with Google first, or run the SQL backfill.`
     );
   }
 

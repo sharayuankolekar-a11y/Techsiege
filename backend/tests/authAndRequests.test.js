@@ -13,20 +13,24 @@ process.env.AI_RATE_LIMIT_MAX = '1000';
 process.env.SUPABASE_URL = '';
 process.env.SUPABASE_SERVICE_ROLE_KEY = '';
 process.env.SUPABASE_SECRET_KEY = '';
-process.env.AUTHORIZED_PATIENT_EMAIL = 'patient.test@example.com';
-process.env.AUTHORIZED_STAFF_EMAIL = 'staff.test@example.com';
+process.env.AUTHORIZED_PATIENT_EMAIL =
+  '  patient.test@example.com , , patient.test@example.com ';
+process.env.AUTHORIZED_STAFF_EMAIL =
+  ' staff.test@example.com , STAFF2.TEST@EXAMPLE.COM , , staff.test@example.com ';
 
 const { app } = require('../src/app');
 const supabaseConfig = require('../src/config/supabase');
-const { env } = require('../src/config/env');
+const { env, parseAuthorizedEmails } = require('../src/config/env');
 const authService = require('../src/services/authService');
 const groqAiService = require('../src/services/groqAiService');
 const { initStore, resetSession } = require('../src/services/requestService');
 const { AppError } = require('../src/utils/appError');
 
 const PATIENT_ID = '11111111-1111-4111-8111-111111111111';
+const PATIENT_2_ID = '44444444-4444-4444-8444-444444444444';
 const OTHER_PATIENT_ID = '33333333-3333-4333-8333-333333333333';
 const STAFF_ID = '22222222-2222-4222-8222-222222222222';
+const STAFF_2_ID = '55555555-5555-4555-8555-555555555555';
 
 let server;
 let baseUrl;
@@ -57,12 +61,36 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
           user_metadata: { full_name: 'Test Patient' },
         };
       }
+      if (token === 'removed-patient-token') {
+        return {
+          id: PATIENT_2_ID,
+          email: 'removed.user@example.com',
+          email_confirmed_at: '2026-01-01T00:00:00Z',
+          user_metadata: { full_name: 'Removed Account' },
+        };
+      }
       if (token === 'staff-token') {
         return {
           id: STAFF_ID,
           email: 'staff.test@example.com',
           email_confirmed_at: '2026-01-01T00:00:00Z',
           user_metadata: { full_name: 'Test Staff' },
+        };
+      }
+      if (token === 'staff-2-token') {
+        return {
+          id: STAFF_2_ID,
+          email: 'staff2.test@example.com',
+          email_confirmed_at: '2026-01-01T00:00:00Z',
+          user_metadata: { full_name: 'Second Staff' },
+        };
+      }
+      if (token === 'ambiguous-token') {
+        return {
+          id: '88888888-8888-4888-8888-888888888888',
+          email: 'both.roles@example.com',
+          email_confirmed_at: '2026-01-01T00:00:00Z',
+          user_metadata: { full_name: 'Ambiguous Account' },
         };
       }
       if (token === 'unconfirmed-patient-token') {
@@ -102,10 +130,27 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
     if (fs.existsSync(TEST_REQUESTS_FILE)) fs.unlinkSync(TEST_REQUESTS_FILE);
   });
 
-  it('1. Assigns trusted roles strictly by server allowlist and rejects all others', () => {
+  it('1. Parses comma-separated allowlists cleanly, handles multi-email roles, and rejects ambiguous/unknown emails', () => {
+    assert.deepEqual(
+      parseAuthorizedEmails(
+        '  First.User@Example.com , , second.user@example.com, FIRST.USER@EXAMPLE.COM , your_authorized_patient_email_here , ',
+        ['your_authorized_patient_email_here']
+      ),
+      ['first.user@example.com', 'second.user@example.com']
+    );
+
+    assert.deepEqual(env.authorizedPatientEmails, ['patient.test@example.com']);
+    assert.deepEqual(env.authorizedStaffEmails, [
+      'staff.test@example.com',
+      'staff2.test@example.com',
+    ]);
+
     assert.equal(authService.getAuthorizedRoleForEmail('patient.test@example.com'), 'patient');
-    assert.equal(authService.getAuthorizedRoleForEmail('PATIENT.TEST@EXAMPLE.COM'), 'patient');
+    assert.equal(authService.getAuthorizedRoleForEmail('  PATIENT.TEST@EXAMPLE.COM '), 'patient');
+    assert.equal(authService.getAuthorizedRoleForEmail('removed.user@example.com'), null);
     assert.equal(authService.getAuthorizedRoleForEmail('staff.test@example.com'), 'staff');
+    assert.equal(authService.getAuthorizedRoleForEmail('staff2.test@example.com'), 'staff');
+    assert.equal(authService.getAuthorizedRoleForEmail(' STAFF2.TEST@EXAMPLE.COM  '), 'staff');
     assert.equal(authService.getAuthorizedRoleForEmail('someoneelse@example.com'), null);
     assert.equal(authService.getAuthorizedRoleForEmail(''), null);
   });
@@ -154,12 +199,32 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
     assert.equal(patientMe.body.data.user.role, 'patient');
     assert.equal(patientMe.body.data.user.email, 'patient.test@example.com');
 
+    const removedUserDenied = await api('/api/auth/me', {
+      headers: { Authorization: 'Bearer removed-patient-token' },
+    });
+    assert.equal(removedUserDenied.status, 403);
+    assert.equal(removedUserDenied.body.error.code, 'UNAUTHORIZED_DEMO_ACCOUNT');
+
     const staffMe = await api('/api/auth/me', {
       headers: { Authorization: 'Bearer staff-token' },
     });
     assert.equal(staffMe.status, 200);
     assert.equal(staffMe.body.data.user.role, 'staff');
     assert.equal(staffMe.body.data.user.email, 'staff.test@example.com');
+
+    const staff2Me = await api('/api/auth/me', {
+      headers: { Authorization: 'Bearer staff-2-token' },
+    });
+    assert.equal(staff2Me.status, 200);
+    assert.equal(staff2Me.body.data.user.role, 'staff');
+    assert.equal(staff2Me.body.data.user.email, 'staff2.test@example.com');
+
+    // Patient accounts cannot bypass staff-only endpoints
+    const patientResetAttempt = await api('/api/requests/reset', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer patient-token' },
+    });
+    assert.equal(patientResetAttempt.status, 403);
   });
 
   it('4. Enforces Patient creation, Staff permissions, feedback, simplification & ownership isolation', async () => {
@@ -511,13 +576,25 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
     }
   });
 
-  it('8. Fails closed when AUTHORIZED_PATIENT_EMAIL or AUTHORIZED_STAFF_EMAIL is missing', async () => {
-    const prevPatient = env.authorizedPatientEmail;
-    const prevStaff = env.authorizedStaffEmail;
+  it('8. Rejects ambiguous emails present in both lists and fails closed when allowlist arrays are empty', async () => {
+    const prevPatients = env.authorizedPatientEmails;
+    const prevStaffs = env.authorizedStaffEmails;
 
     try {
-      env.authorizedPatientEmail = '';
-      env.authorizedStaffEmail = '';
+      // Email present in both lists must be rejected as ambiguous
+      env.authorizedPatientEmails = ['patient.test@example.com', 'both.roles@example.com'];
+      env.authorizedStaffEmails = ['staff.test@example.com', 'both.roles@example.com'];
+
+      assert.equal(authService.getAuthorizedRoleForEmail('both.roles@example.com'), null);
+      const ambiguousDenied = await api('/api/auth/me', {
+        headers: { Authorization: 'Bearer ambiguous-token' },
+      });
+      assert.equal(ambiguousDenied.status, 403);
+      assert.equal(ambiguousDenied.body.error.code, 'UNAUTHORIZED_DEMO_ACCOUNT');
+
+      // Empty allowlists fail closed with 503
+      env.authorizedPatientEmails = [];
+      env.authorizedStaffEmails = [];
 
       assert.equal(authService.getAuthorizedRoleForEmail('patient.test@example.com'), null);
       assert.equal(authService.getAuthorizedRoleForEmail('staff.test@example.com'), null);
@@ -528,15 +605,15 @@ describe('Accessibility Bridge — Supabase Auth, Role Enforcement & Ownership I
       assert.equal(deniedAll.status, 503);
       assert.equal(deniedAll.body.error.code, 'AUTH_ALLOWLIST_NOT_CONFIGURED');
 
-      env.authorizedPatientEmail = 'patient.test@example.com';
+      env.authorizedPatientEmails = ['patient.test@example.com'];
       const staffMissing = await api('/api/auth/me?requiredRole=staff', {
         headers: { Authorization: 'Bearer staff-token' },
       });
       assert.equal(staffMissing.status, 503);
       assert.equal(staffMissing.body.error.code, 'AUTH_ALLOWLIST_NOT_CONFIGURED');
     } finally {
-      env.authorizedPatientEmail = prevPatient;
-      env.authorizedStaffEmail = prevStaff;
+      env.authorizedPatientEmails = prevPatients;
+      env.authorizedStaffEmails = prevStaffs;
     }
   });
 });

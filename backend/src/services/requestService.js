@@ -1037,11 +1037,12 @@ async function resetSession(actor) {
       handleSupabaseError(delErr, 'resetting demo samples');
     }
 
-    const { data: patientProfile } = env.authorizedPatientEmail
+    const primaryPatientEmail = env.authorizedPatientEmails?.[0] || '';
+    const { data: patientProfile } = primaryPatientEmail
       ? await supabase
           .from('profiles')
           .select('id')
-          .eq('email', env.authorizedPatientEmail)
+          .eq('email', primaryPatientEmail)
           .maybeSingle()
       : { data: null };
 

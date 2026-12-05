@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT profiles_authorized_email_role_chk CHECK (
     (lower(email) = 'sharayuankolekar765@gmail.com' AND role = 'patient')
-    OR (lower(email) = 'shravyanaik1832@gmail.com' AND role = 'staff')
+    OR (lower(email) IN ('shravyanaik1832@gmail.com', 'spoorthihb780@gmail.com') AND role = 'staff')
   )
 );
 
@@ -98,7 +98,7 @@ BEGIN
 
   IF v_email = 'sharayuankolekar765@gmail.com' THEN
     v_role := 'patient';
-  ELSIF v_email = 'shravyanaik1832@gmail.com' THEN
+  ELSIF v_email IN ('shravyanaik1832@gmail.com', 'spoorthihb780@gmail.com') THEN
     v_role := 'staff';
   ELSE
     -- Unauthorised accounts receive no profile row and no access

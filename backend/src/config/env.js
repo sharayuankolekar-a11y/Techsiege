@@ -34,6 +34,23 @@ function cleanConfigValue(rawValue, placeholderPatterns = []) {
   return value;
 }
 
+function parseAuthorizedEmails(rawValue, placeholderPatterns = []) {
+  if (!rawValue || typeof rawValue !== 'string') {
+    return [];
+  }
+  const seen = new Set();
+  const emails = [];
+  for (const part of rawValue.split(',')) {
+    const cleaned = cleanConfigValue(part, placeholderPatterns).toLowerCase();
+    if (!cleaned || seen.has(cleaned)) {
+      continue;
+    }
+    seen.add(cleaned);
+    emails.push(cleaned);
+  }
+  return emails;
+}
+
 const groqApiKey = cleanConfigValue(process.env.GROQ_API_KEY, [
   'your_groq_api_key_here',
   'gsk_your_',
@@ -53,15 +70,15 @@ const supabaseServiceRoleKey = cleanConfigValue(
   ]
 );
 
-const authorizedPatientEmail = cleanConfigValue(
+const authorizedPatientEmails = parseAuthorizedEmails(
   process.env.AUTHORIZED_PATIENT_EMAIL,
   ['your_authorized_patient_email_here']
-).toLowerCase();
+);
 
-const authorizedStaffEmail = cleanConfigValue(
+const authorizedStaffEmails = parseAuthorizedEmails(
   process.env.AUTHORIZED_STAFF_EMAIL,
   ['your_authorized_staff_email_here']
-).toLowerCase();
+);
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -74,8 +91,8 @@ const env = {
   supabaseUrl,
   supabaseServiceRoleKey,
   supabaseConfigured: Boolean(supabaseUrl && supabaseServiceRoleKey),
-  authorizedPatientEmail,
-  authorizedStaffEmail,
+  authorizedPatientEmails,
+  authorizedStaffEmails,
   rateLimitWindowMs: parsePositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
   rateLimitMax: parsePositiveInt(process.env.RATE_LIMIT_MAX, 1200),
   aiRateLimitMax: parsePositiveInt(process.env.AI_RATE_LIMIT_MAX, 30),
@@ -91,4 +108,4 @@ const env = {
   ),
 };
 
-module.exports = { env };
+module.exports = { env, parseAuthorizedEmails };
