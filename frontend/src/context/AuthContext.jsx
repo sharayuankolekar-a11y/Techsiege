@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import {
+  getOAuthRedirectUrl,
   isSupabaseConfigured,
   resolveApiBaseUrl,
   supabase,
@@ -22,7 +23,14 @@ const AuthContext = createContext(null);
 
 function extractOAuthCallbackInfo() {
   if (typeof window === 'undefined') {
-    return { hasCallbackParams: false, callbackError: '', hasCode: false };
+    return {
+      hasCallbackParams: false,
+      hasCode: false,
+      hasState: false,
+      hasCallbackError: false,
+      callbackError: '',
+      errorCode: '',
+    };
   }
 
   const url = new URL(window.location.href);
@@ -36,9 +44,7 @@ function extractOAuthCallbackInfo() {
     queryParams.get('error_description') || hashParams.get('error_description') || '';
 
   const hasCode = Boolean(queryParams.get('code'));
-  const hasHashTokens = Boolean(
-    hashParams.get('access_token') || hashParams.get('refresh_token')
-  );
+  const hasState = Boolean(queryParams.get('state'));
   const hasCallbackError = Boolean(errorName || errorDesc || errorCode);
 
   let callbackError = '';
@@ -49,9 +55,9 @@ function extractOAuthCallbackInfo() {
   }
 
   return {
-    hasCallbackParams: hasCode || hasHashTokens || hasCallbackError,
+    hasCallbackParams: hasCode || hasCallbackError,
     hasCode,
-    hasHashTokens,
+    hasState,
     hasCallbackError,
     callbackError,
     errorCode: errorCode || errorName,
@@ -189,6 +195,7 @@ export function AuthProvider({ children }) {
   const sessionRef = useRef(null);
   const verificationSeqRef = useRef(0);
   const inFlightVerifyRef = useRef({ key: '', promise: null });
+  const oauthInFlightRef = useRef(false);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [authError, setAuthError] = useState('');
   const [isStaffReauthError, setIsStaffReauthError] = useState(false);
@@ -297,14 +304,22 @@ export function AuthProvider({ children }) {
     const callbackInfo = extractOAuthCallbackInfo();
 
     if (callbackInfo.hasCallbackError) {
-      console.error(`[Auth] OAuth callback returned error (${callbackInfo.errorCode}).`);
+      console.error(
+        `[Auth] OAuth callback returned error (code=${callbackInfo.errorCode || 'unknown'}): ${callbackInfo.callbackError}`
+      );
       setAuthError(callbackInfo.callbackError);
       clearOAuthErrorParamsFromUrl();
-    } else if (callbackInfo.hasCallbackParams) {
+      setLoading(false);
+      return undefined;
+    }
+
+    if (callbackInfo.hasCallbackParams) {
       console.info(
-        `[Auth] Processing OAuth callback (pkceCode=${callbackInfo.hasCode}, hashTokens=${callbackInfo.hasHashTokens}).`
+        `[Auth] Processing PKCE OAuth callback (hasCode=${callbackInfo.hasCode}, hasState=${callbackInfo.hasState}).`
       );
     }
+
+    let initializedSessionHandled = false;
 
     const initialize = async () => {
       try {
@@ -317,26 +332,18 @@ export function AuthProvider({ children }) {
           return;
         }
 
-        if (!data?.session && callbackInfo.hasCode && !callbackInfo.hasCallbackError) {
-          const urlParams = new URLSearchParams(window.location.search);
-          const code = urlParams.get('code');
-          if (code) {
-            console.info('[Auth] Exchanging remaining PKCE authorization code for session.');
-            const exchange = await supabase.auth.exchangeCodeForSession(code);
-            if (!mounted) return;
-            if (exchange.error) {
-              console.error('[Auth] PKCE code exchange failed.');
-              setAuthError(
-                exchange.error.message || 'Google sign-in session exchange failed.'
-              );
-              setLoading(false);
-              return;
-            }
-            await syncVerifiedSession(exchange.data?.session || null);
-            return;
-          }
+        if (!data?.session && callbackInfo.hasCode) {
+          console.error(
+            '[Auth] PKCE callback code was present in URL but Supabase session could not be established. Verify Supabase URL Configuration (Site URL / Redirect URLs) and Google OAuth redirect URI.'
+          );
+          setAuthError(
+            'Google sign-in callback could not be completed. Please click Continue with Google to start a fresh login.'
+          );
+          setLoading(false);
+          return;
         }
 
+        initializedSessionHandled = true;
         await syncVerifiedSession(data?.session || null);
       } catch (err) {
         if (mounted) {
@@ -363,6 +370,13 @@ export function AuthProvider({ children }) {
           return;
         }
         if (
+          event === 'INITIAL_SESSION' &&
+          !initializedSessionHandled &&
+          !nextSession?.access_token
+        ) {
+          return;
+        }
+        if (
           event === 'INITIAL_SESSION' ||
           event === 'SIGNED_IN' ||
           event === 'TOKEN_REFRESHED' ||
@@ -382,6 +396,10 @@ export function AuthProvider({ children }) {
   }, [syncVerifiedSession]);
 
   const signInWithGoogle = useCallback(async () => {
+    if (oauthInFlightRef.current) {
+      return;
+    }
+
     clearStaffReauthScope();
     setAuthError('');
     setIsStaffReauthError(false);
@@ -393,26 +411,38 @@ export function AuthProvider({ children }) {
       return;
     }
 
-    const redirectTo = `${window.location.origin}/login`;
-    console.info(`[Auth] Initiating Google OAuth sign-in (redirectTo=${redirectTo}).`);
+    oauthInFlightRef.current = true;
+    const redirectTo = getOAuthRedirectUrl();
+    console.info(`[Auth] Initiating Google OAuth PKCE sign-in (redirectTo=${redirectTo}).`);
 
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo,
-        queryParams: {
-          prompt: 'select_account',
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          queryParams: {
+            prompt: 'select_account',
+          },
         },
-      },
-    });
+      });
 
-    if (error) {
-      console.error('[Auth] Failed to initiate Google OAuth sign-in.');
-      setAuthError(error.message || 'Google sign-in could not be initiated.');
+      if (error) {
+        oauthInFlightRef.current = false;
+        console.error('[Auth] Failed to initiate Google OAuth sign-in.');
+        setAuthError(error.message || 'Google sign-in could not be initiated.');
+      }
+    } catch (err) {
+      oauthInFlightRef.current = false;
+      console.error('[Auth] Unexpected error initiating Google OAuth sign-in.');
+      setAuthError(err?.message || 'Google sign-in could not be initiated.');
     }
   }, []);
 
   const startStaffReauthWithGoogle = useCallback(async () => {
+    if (oauthInFlightRef.current) {
+      return;
+    }
+
     setAuthError('');
     setIsStaffReauthError(false);
 
@@ -423,10 +453,11 @@ export function AuthProvider({ children }) {
       return;
     }
 
+    oauthInFlightRef.current = true;
     try {
       window.sessionStorage.setItem(REAUTH_SCOPE_KEY, 'staff');
     } catch {
-      // Redirect query param preserves staff re-auth intent if sessionStorage is restricted
+      // sessionStorage preserves staff re-auth intent across OAuth redirect
     }
 
     try {
@@ -440,23 +471,31 @@ export function AuthProvider({ children }) {
       setUser(null);
     }
 
-    const redirectTo = `${window.location.origin}/login?reauth=staff`;
-    console.info(`[Auth] Initiating Staff Google OAuth sign-in (redirectTo=${redirectTo}).`);
+    const redirectTo = getOAuthRedirectUrl();
+    console.info(`[Auth] Initiating Staff Google OAuth PKCE sign-in (redirectTo=${redirectTo}).`);
 
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo,
-        queryParams: {
-          prompt: 'select_account',
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          queryParams: {
+            prompt: 'select_account',
+          },
         },
-      },
-    });
+      });
 
-    if (error) {
+      if (error) {
+        oauthInFlightRef.current = false;
+        clearStaffReauthScope();
+        console.error('[Auth] Failed to initiate Staff Google OAuth sign-in.');
+        setAuthError(error.message || 'Google Staff authentication could not be initiated.');
+      }
+    } catch (err) {
+      oauthInFlightRef.current = false;
       clearStaffReauthScope();
-      console.error('[Auth] Failed to initiate Staff Google OAuth sign-in.');
-      setAuthError(error.message || 'Google Staff authentication could not be initiated.');
+      console.error('[Auth] Unexpected error initiating Staff Google OAuth sign-in.');
+      setAuthError(err?.message || 'Google Staff authentication could not be initiated.');
     }
   }, []);
 

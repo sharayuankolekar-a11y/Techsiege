@@ -31,9 +31,7 @@ export function LoginPage() {
 
   const searchParams = new URLSearchParams(location.search);
   const isStaffReauthParam = searchParams.get('reauth') === 'staff';
-  const hasOAuthCallback =
-    Boolean(searchParams.get('code')) ||
-    location.hash.includes('access_token=');
+  const hasOAuthCallback = Boolean(searchParams.get('code'));
 
   if (isAuthenticated && user) {
     const requestedFrom =

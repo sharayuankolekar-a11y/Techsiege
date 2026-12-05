@@ -28,8 +28,19 @@ const supabasePublishableKey = cleanPublicEnv(
 );
 
 const RENDER_FRONTEND_HOST = 'sharayuankolekar-a11y-techsiege.onrender.com';
+const RENDER_FRONTEND_ORIGIN = `https://${RENDER_FRONTEND_HOST}`;
 const RENDER_BACKEND_URL = 'https://accessibility-bridge-backend.onrender.com';
 let loggedMissingApiUrl = false;
+
+export function getOAuthRedirectUrl() {
+  if (typeof window === 'undefined') {
+    return `${RENDER_FRONTEND_ORIGIN}/login`;
+  }
+  if (window.location?.hostname === RENDER_FRONTEND_HOST) {
+    return `${RENDER_FRONTEND_ORIGIN}/login`;
+  }
+  return `${window.location.origin}/login`;
+}
 
 export function resolveApiBaseUrl() {
   const configured = (import.meta.env.VITE_API_BASE_URL || '')
@@ -60,6 +71,7 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKe
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabasePublishableKey, {
       auth: {
+        storage: typeof window !== 'undefined' ? window.localStorage : undefined,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
