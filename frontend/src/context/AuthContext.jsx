@@ -49,9 +49,14 @@ function extractOAuthCallbackInfo() {
 
   let callbackError = '';
   if (hasCallbackError) {
-    callbackError =
-      errorDesc ||
-      `Google sign-in could not be completed (${errorCode || errorName}). Please try again.`;
+    if (/oauth state parameter missing/i.test(errorDesc)) {
+      callbackError =
+        'OAuth state parameter missing. Please start a fresh sign-in using Continue with Google (avoid using the browser Back button on a callback URL). If this persists on Render, verify Google Cloud Console Authorized redirect URI is set to https://<supabase-project-ref>.supabase.co/auth/v1/callback and Supabase Redirect URLs include this /login URL.';
+    } else {
+      callbackError =
+        errorDesc ||
+        `Google sign-in could not be completed (${errorCode || errorName}). Please try again.`;
+    }
   }
 
   return {
@@ -510,6 +515,9 @@ export function AuthProvider({ children }) {
     } catch {
       // Guarantee local state clears even if remote revoke fails
     } finally {
+      oauthInFlightRef.current = false;
+      userRef.current = null;
+      sessionRef.current = null;
       setSession(null);
       setUser(null);
     }

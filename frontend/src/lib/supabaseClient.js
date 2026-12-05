@@ -15,7 +15,7 @@ function cleanPublicEnv(rawValue, placeholders = []) {
 const supabaseUrl = cleanPublicEnv(import.meta.env.VITE_SUPABASE_URL, [
   'your_supabase_url_here',
   'https://your-project-ref.supabase.co',
-]);
+]).replace(/\/+$/, '');
 
 const supabasePublishableKey = cleanPublicEnv(
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY,
