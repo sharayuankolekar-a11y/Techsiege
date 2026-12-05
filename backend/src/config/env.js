@@ -10,11 +10,15 @@ function parsePositiveInt(value, fallback) {
 
 function parseOrigins(rawOrigins) {
   if (!rawOrigins || !rawOrigins.trim()) {
-    return ['http://localhost:5173', 'http://127.0.0.1:5173'];
+    return [
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      'https://sharayuankolekar-a11y-techsiege.onrender.com',
+    ];
   }
   return rawOrigins
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 }
 

@@ -19,10 +19,12 @@ app.use(
       if (!origin) {
         return callback(null, true);
       }
-      if (env.clientOrigins.includes(origin)) {
+      const normalizedOrigin = origin.trim().replace(/\/+$/, '');
+      if (env.clientOrigins.includes(normalizedOrigin)) {
         return callback(null, true);
       }
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
+      console.warn(`[CORS] Blocked request from origin: ${normalizedOrigin}`);
+      return callback(new Error(`CORS blocked for origin: ${normalizedOrigin}`));
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true,

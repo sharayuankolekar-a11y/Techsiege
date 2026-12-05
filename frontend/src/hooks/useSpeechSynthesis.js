@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { resolveApiBaseUrl } from '../lib/supabaseClient';
 import {
   buildBackendTtsUrl,
   findMatchingSpeechVoice,
   formatVoiceUnavailableMessage,
 } from '../utils/speechVoiceUtils';
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'
-).replace(/\/+$/, '');
+const API_BASE_URL = resolveApiBaseUrl();
 
 export function useSpeechSynthesis({
   enabled = true,

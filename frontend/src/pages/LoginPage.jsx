@@ -29,11 +29,24 @@ export function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isStaffReauthParam =
-    new URLSearchParams(location.search).get('reauth') === 'staff';
+  const searchParams = new URLSearchParams(location.search);
+  const isStaffReauthParam = searchParams.get('reauth') === 'staff';
+  const hasOAuthCallback =
+    Boolean(searchParams.get('code')) ||
+    location.hash.includes('access_token=');
 
   if (isAuthenticated && user) {
-    const targetPath = user.role === 'staff' ? '/staff/dashboard' : '/';
+    const requestedFrom =
+      typeof location.state?.from === 'string' &&
+      location.state.from.startsWith('/') &&
+      location.state.from !== '/login'
+        ? location.state.from
+        : null;
+    const defaultPath = user.role === 'staff' ? '/staff/dashboard' : '/';
+    const targetPath =
+      user.role === 'staff' && requestedFrom?.startsWith('/patient')
+        ? '/staff/dashboard'
+        : requestedFrom || defaultPath;
     return <Navigate to={targetPath} replace />;
   }
 
@@ -133,7 +146,11 @@ export function LoginPage() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>Verifying session...</span>
+                  <span>
+                    {hasOAuthCallback
+                      ? 'Completing Google sign-in...'
+                      : 'Verifying session...'}
+                  </span>
                 </>
               ) : (
                 <>

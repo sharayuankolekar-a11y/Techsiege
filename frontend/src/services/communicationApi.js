@@ -1,6 +1,6 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'
-).replace(/\/+$/, '');
+import { resolveApiBaseUrl } from '../lib/supabaseClient';
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 const VALID_LANGUAGES = new Set(['en', 'kn', 'hi']);
 

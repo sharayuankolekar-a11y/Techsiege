@@ -27,6 +27,34 @@ const supabasePublishableKey = cleanPublicEnv(
   ]
 );
 
+const RENDER_FRONTEND_HOST = 'sharayuankolekar-a11y-techsiege.onrender.com';
+const RENDER_BACKEND_URL = 'https://accessibility-bridge-backend.onrender.com';
+let loggedMissingApiUrl = false;
+
+export function resolveApiBaseUrl() {
+  const configured = (import.meta.env.VITE_API_BASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (configured) {
+    return configured;
+  }
+
+  if (
+    typeof window !== 'undefined' &&
+    window.location?.hostname === RENDER_FRONTEND_HOST
+  ) {
+    if (!loggedMissingApiUrl) {
+      loggedMissingApiUrl = true;
+      console.warn(
+        '[Accessibility Bridge] VITE_API_BASE_URL was not set at build time; using deployed Render backend origin.'
+      );
+    }
+    return RENDER_BACKEND_URL;
+  }
+
+  return 'http://localhost:5000';
+}
+
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey);
 
 export const supabase = isSupabaseConfigured
@@ -35,6 +63,7 @@ export const supabase = isSupabaseConfigured
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        flowType: 'pkce',
       },
     })
   : null;
