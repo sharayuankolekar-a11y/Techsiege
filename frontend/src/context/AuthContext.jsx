@@ -341,6 +341,14 @@ export function AuthProvider({ children }) {
           console.error(
             '[Auth] PKCE callback code was present in URL but Supabase session could not be established. Verify Supabase URL Configuration (Site URL / Redirect URLs) and Google OAuth redirect URI.'
           );
+          try {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('code');
+            cleanUrl.searchParams.delete('sb_flow_id');
+            window.history.replaceState(window.history.state, '', cleanUrl.toString());
+          } catch {
+            // Ignore URL cleanup errors
+          }
           setAuthError(
             'Google sign-in callback could not be completed. Please click Continue with Google to start a fresh login.'
           );
@@ -466,7 +474,7 @@ export function AuthProvider({ children }) {
     }
 
     try {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: 'local' });
     } catch {
       // Ensure local session clears cleanly before starting fresh Staff OAuth
     } finally {
