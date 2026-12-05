@@ -166,8 +166,11 @@ function VideoFeedBox({ stream, muted = false, isLive, statusTitle, statusDetail
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
-    el.srcObject = stream || null;
-    if (stream) {
+    const nextStream = stream || null;
+    if (el.srcObject !== nextStream) {
+      el.srcObject = nextStream;
+    }
+    if (nextStream) {
       el.play().catch(() => {});
     }
   }, [stream, isLive]);
@@ -180,10 +183,12 @@ function VideoFeedBox({ stream, muted = false, isLive, statusTitle, statusDetail
         playsInline
         muted={muted}
         aria-label={label}
-        className={`h-full w-full object-cover ${isLive ? 'block' : 'hidden'}`}
+        className={`h-full w-full object-cover transition-opacity duration-150 ${
+          isLive ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
       />
       {!isLive && (
-        <div className="flex h-full w-full flex-col items-center justify-center px-4 py-5 text-center">
+        <div className="absolute inset-0 flex h-full w-full flex-col items-center justify-center px-4 py-5 text-center">
           <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#2C4F7B] bg-[#163050] text-[#9AB0C7]">
             <VideoOff className="h-5 w-5" aria-hidden="true" />
           </div>
