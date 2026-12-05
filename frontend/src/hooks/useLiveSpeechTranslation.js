@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const INTERIM_TRANSLATE_DEBOUNCE_MS = 850;
 const SPEECH_UPDATE_THROTTLE_MS = 160;
 
 export function useLiveSpeechTranslation({
@@ -29,13 +28,12 @@ export function useLiveSpeechTranslation({
   });
 
   const sequenceRef = useRef(0);
-  const debounceTimerRef = useRef(null);
   const lastEmitAtRef = useRef(0);
   const lastTranslatedKeyRef = useRef('');
+  const lastFinalTextRef = useRef('');
   const inFlightRef = useRef(false);
   const queuedRequestRef = useRef(null);
-  const latestTextRef = useRef('');
-  const latestIsFinalRef = useRef(false);
+  const latestFinalTextRef = useRef('');
 
   const runTranslation = useCallback(
     async ({ text, srcLang, tgtLang, isFinal, sequence }) => {
@@ -141,16 +139,16 @@ export function useLiveSpeechTranslation({
 
   const handleSpeechUpdate = useCallback(
     ({ finalText = '', interimText = '', combinedText = '', isFinal = false }) => {
+      const cleanFinal = finalText.trim();
+      const cleanInterim = interimText.trim();
       const trimmedCombined = combinedText.trim();
-      latestTextRef.current = trimmedCombined;
-      latestIsFinalRef.current = Boolean(isFinal);
 
       sequenceRef.current += 1;
       const currentSeq = sequenceRef.current;
 
       setLiveSpeech({
-        interimText: interimText.trim(),
-        finalText: finalText.trim(),
+        interimText: cleanInterim,
+        finalText: cleanFinal,
         combinedText: trimmedCombined,
         isFinal: Boolean(isFinal),
         sourceLanguage,
@@ -161,8 +159,8 @@ export function useLiveSpeechTranslation({
       if (isFinal || now - lastEmitAtRef.current >= SPEECH_UPDATE_THROTTLE_MS) {
         lastEmitAtRef.current = now;
         emitLiveSpeechUpdate?.({
-          interimText: interimText.trim(),
-          finalText: finalText.trim(),
+          interimText: cleanInterim,
+          finalText: cleanFinal,
           text: trimmedCombined,
           isFinal: Boolean(isFinal),
           language: sourceLanguage,
@@ -172,42 +170,34 @@ export function useLiveSpeechTranslation({
         });
       }
 
-      if (debounceTimerRef.current) {
-        window.clearTimeout(debounceTimerRef.current);
-        debounceTimerRef.current = null;
-      }
-
-      if (!trimmedCombined) {
+      // Avoid translating interim speech repeatedly: translate only confirmed final transcript segments.
+      const textToTranslate = cleanFinal || (isFinal ? trimmedCombined : '');
+      if (!textToTranslate) {
         return;
       }
 
-      if (isFinal) {
-        runTranslation({
-          text: trimmedCombined,
-          srcLang: sourceLanguage,
-          tgtLang: targetLanguage,
-          isFinal: true,
-          sequence: currentSeq,
-        });
-      } else {
-        debounceTimerRef.current = window.setTimeout(() => {
-          debounceTimerRef.current = null;
-          runTranslation({
-            text: trimmedCombined,
-            srcLang: sourceLanguage,
-            tgtLang: targetLanguage,
-            isFinal: false,
-            sequence: currentSeq,
-          });
-        }, INTERIM_TRANSLATE_DEBOUNCE_MS);
+      const finalKey = `${sourceLanguage}->${targetLanguage}:${textToTranslate}`;
+      if (textToTranslate === lastFinalTextRef.current && lastTranslatedKeyRef.current === finalKey) {
+        return;
       }
+
+      lastFinalTextRef.current = textToTranslate;
+      latestFinalTextRef.current = textToTranslate;
+
+      runTranslation({
+        text: textToTranslate,
+        srcLang: sourceLanguage,
+        tgtLang: targetLanguage,
+        isFinal: true,
+        sequence: currentSeq,
+      });
     },
     [emitLiveSpeechUpdate, runTranslation, sourceLanguage, targetLanguage]
   );
 
-  // Re-translate active speech if either speaker's language preference changes mid-session
+  // Re-translate confirmed final speech if either speaker's language preference changes mid-session
   useEffect(() => {
-    const clean = latestTextRef.current.trim();
+    const clean = latestFinalTextRef.current.trim();
     if (!clean || !socketConnected) return;
     sequenceRef.current += 1;
     const seq = sequenceRef.current;
@@ -215,20 +205,16 @@ export function useLiveSpeechTranslation({
       text: clean,
       srcLang: sourceLanguage,
       tgtLang: targetLanguage,
-      isFinal: latestIsFinalRef.current,
+      isFinal: true,
       sequence: seq,
     });
   }, [runTranslation, socketConnected, sourceLanguage, targetLanguage]);
 
   const resetLiveSpeech = useCallback(() => {
-    if (debounceTimerRef.current) {
-      window.clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
     queuedRequestRef.current = null;
     lastTranslatedKeyRef.current = '';
-    latestTextRef.current = '';
-    latestIsFinalRef.current = false;
+    lastFinalTextRef.current = '';
+    latestFinalTextRef.current = '';
     sequenceRef.current += 1;
     setLiveSpeech({
       interimText: '',
@@ -259,14 +245,6 @@ export function useLiveSpeechTranslation({
       });
     }
   }, [emitLiveSpeechUpdate, socketConnected, sourceLanguage, targetLanguage]);
-
-  useEffect(() => {
-    return () => {
-      if (debounceTimerRef.current) {
-        window.clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, []);
 
   return {
     role,

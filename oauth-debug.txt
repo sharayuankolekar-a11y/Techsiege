@@ -1,0 +1,51 @@
+﻿commit c4fc63c0d54e786574cdc2e12f6aefc909490b5a
+Author: Sharayu Ankolekar <sharayuankolekar@gmail.com>
+Date:   Sat Dec 5 06:59:21 2026 +0530
+
+    Fix Supabase Google OAuth callback handling
+
+diff --git a/frontend/src/context/AuthContext.jsx b/frontend/src/context/AuthContext.jsx
+index f64d859..015fe10 100644
+--- a/frontend/src/context/AuthContext.jsx
++++ b/frontend/src/context/AuthContext.jsx
+@@ -49,9 +49,14 @@ function extractOAuthCallbackInfo() {
+ 
+   let callbackError = '';
+   if (hasCallbackError) {
+-    callbackError =
+-      errorDesc ||
+-      `Google sign-in could not be completed (${errorCode || errorName}). Please try again.`;
++    if (/oauth state parameter missing/i.test(errorDesc)) {
++      callbackError =
++        'OAuth state parameter missing. Please start a fresh sign-in using Continue with Google (avoid using the browser Back button on a callback URL). If this persists on Render, verify Google Cloud Console Authorized redirect URI is set to https://<supabase-project-ref>.supabase.co/auth/v1/callback and Supabase Redirect URLs include this /login URL.';
++    } else {
++      callbackError =
++        errorDesc ||
++        `Google sign-in could not be completed (${errorCode || errorName}). Please try again.`;
++    }
+   }
+ 
+   return {
+@@ -510,6 +515,9 @@ export function AuthProvider({ children }) {
+     } catch {
+       // Guarantee local state clears even if remote revoke fails
+     } finally {
++      oauthInFlightRef.current = false;
++      userRef.current = null;
++      sessionRef.current = null;
+       setSession(null);
+       setUser(null);
+     }
+diff --git a/frontend/src/lib/supabaseClient.js b/frontend/src/lib/supabaseClient.js
+index c63a938..ff9f1cb 100644
+--- a/frontend/src/lib/supabaseClient.js
++++ b/frontend/src/lib/supabaseClient.js
+@@ -15,7 +15,7 @@ function cleanPublicEnv(rawValue, placeholders = []) {
+ const supabaseUrl = cleanPublicEnv(import.meta.env.VITE_SUPABASE_URL, [
+   'your_supabase_url_here',
+   'https://your-project-ref.supabase.co',
+-]);
++]).replace(/\/+$/, '');
+ 
+ const supabasePublishableKey = cleanPublicEnv(
+   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY,

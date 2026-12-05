@@ -421,7 +421,11 @@ function LiveSpeechPanelCard({
                 {targetLang.toUpperCase()}). Original speech preserved.
               </p>
             ) : (
-              <span className="text-[#516170]">Waiting for translation...</span>
+              <span className="text-[#516170]">
+                {speechState.interimText
+                  ? 'Listening — translating once sentence finishes...'
+                  : 'Waiting for translation...'}
+              </span>
             )}
           </div>
 
@@ -549,7 +553,7 @@ export function SplitScreenCommunication({
 
   const displayedPatientLang = isPatientLocal
     ? patientLanguage
-    : webRtc?.remoteParticipant?.preferredLanguage || request?.language || patientLanguage;
+    : patientLanguage || webRtc?.remoteParticipant?.preferredLanguage || request?.language || 'en';
   const displayedStaffLang = !isPatientLocal
     ? staffLanguage
     : webRtc?.remoteParticipant?.preferredLanguage || staffLanguage;
@@ -789,7 +793,7 @@ export function SplitScreenCommunication({
 
                 <LanguageBadgeOrSelect
                   value={displayedPatientLang}
-                  onChange={isPatientLocal ? onChangePatientLanguage : null}
+                  onChange={onChangePatientLanguage}
                   ariaLabel="Patient spoken language"
                   tone="navy"
                 />

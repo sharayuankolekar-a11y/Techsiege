@@ -1,0 +1,162 @@
+﻿
+  frontend\src\context\AuthContext.jsx:3:  useCallback,
+  frontend\src\context\AuthContext.jsx:4:  useContext,
+  frontend\src\context\AuthContext.jsx:5:  useEffect,
+  frontend\src\context\AuthContext.jsx:6:  useMemo,
+  frontend\src\context\AuthContext.jsx:7:  useRef,
+  frontend\src\context\AuthContext.jsx:8:  useState,
+  frontend\src\context\AuthContext.jsx:9:} from 'react';
+  frontend\src\context\AuthContext.jsx:10:import {
+> frontend\src\context\AuthContext.jsx:11:  getOAuthRedirectUrl,
+  frontend\src\context\AuthContext.jsx:12:  isSupabaseConfigured,
+  frontend\src\context\AuthContext.jsx:13:  resolveApiBaseUrl,
+  frontend\src\context\AuthContext.jsx:14:  supabase,
+  frontend\src\context\AuthContext.jsx:15:} from '../lib/supabaseClient';
+  frontend\src\context\AuthContext.jsx:16:
+  frontend\src\context\AuthContext.jsx:17:const API_BASE_URL = resolveApiBaseUrl();
+  frontend\src\context\AuthContext.jsx:18:
+  frontend\src\context\AuthContext.jsx:19:const REAUTH_SCOPE_KEY = 'ab_reauth_scope';
+  frontend\src\context\AuthContext.jsx:20:const TRANSIENT_RETRY_DELAYS_MS = [1200, 2500];
+  frontend\src\context\AuthContext.jsx:21:
+  frontend\src\context\AuthContext.jsx:22:const AuthContext = createContext(null);
+  frontend\src\context\AuthContext.jsx:23:
+  frontend\src\context\AuthContext.jsx:356:          setAuthError(err?.message || 'Failed to restore 
+authentication session.');
+  frontend\src\context\AuthContext.jsx:357:          setLoading(false);
+  frontend\src\context\AuthContext.jsx:358:        }
+  frontend\src\context\AuthContext.jsx:359:      }
+  frontend\src\context\AuthContext.jsx:360:    };
+  frontend\src\context\AuthContext.jsx:361:
+  frontend\src\context\AuthContext.jsx:362:    initialize();
+  frontend\src\context\AuthContext.jsx:363:
+> frontend\src\context\AuthContext.jsx:364:    const { data: subscriptionWrapper } = 
+supabase.auth.onAuthStateChange(
+  frontend\src\context\AuthContext.jsx:365:      async (event, nextSession) => {
+  frontend\src\context\AuthContext.jsx:366:        if (!mounted) return;
+  frontend\src\context\AuthContext.jsx:367:        if (event === 'SIGNED_OUT') {
+  frontend\src\context\AuthContext.jsx:368:          verificationSeqRef.current += 1;
+  frontend\src\context\AuthContext.jsx:369:          inFlightVerifyRef.current = { key: '', promise: null };
+  frontend\src\context\AuthContext.jsx:370:          userRef.current = null;
+  frontend\src\context\AuthContext.jsx:371:          sessionRef.current = null;
+  frontend\src\context\AuthContext.jsx:372:          setSession(null);
+  frontend\src\context\AuthContext.jsx:373:          setUser(null);
+  frontend\src\context\AuthContext.jsx:374:          setLoading(false);
+  frontend\src\context\AuthContext.jsx:375:          return;
+  frontend\src\context\AuthContext.jsx:376:        }
+  frontend\src\context\AuthContext.jsx:377:        if (
+> frontend\src\context\AuthContext.jsx:378:          event === 'INITIAL_SESSION' &&
+  frontend\src\context\AuthContext.jsx:379:          !initializedSessionHandled &&
+  frontend\src\context\AuthContext.jsx:380:          !nextSession?.access_token
+  frontend\src\context\AuthContext.jsx:381:        ) {
+  frontend\src\context\AuthContext.jsx:382:          return;
+  frontend\src\context\AuthContext.jsx:383:        }
+  frontend\src\context\AuthContext.jsx:384:        if (
+> frontend\src\context\AuthContext.jsx:385:          event === 'INITIAL_SESSION' ||
+> frontend\src\context\AuthContext.jsx:386:          event === 'SIGNED_IN' ||
+  frontend\src\context\AuthContext.jsx:387:          event === 'TOKEN_REFRESHED' ||
+  frontend\src\context\AuthContext.jsx:388:          event === 'USER_UPDATED'
+  frontend\src\context\AuthContext.jsx:389:        ) {
+  frontend\src\context\AuthContext.jsx:390:          if (nextSession?.access_token) {
+  frontend\src\context\AuthContext.jsx:391:            await syncVerifiedSession(nextSession);
+  frontend\src\context\AuthContext.jsx:392:          }
+  frontend\src\context\AuthContext.jsx:393:        }
+  frontend\src\context\AuthContext.jsx:394:      }
+  frontend\src\context\AuthContext.jsx:395:    );
+  frontend\src\context\AuthContext.jsx:396:
+  frontend\src\context\AuthContext.jsx:397:    return () => {
+  frontend\src\context\AuthContext.jsx:398:      mounted = false;
+  frontend\src\context\AuthContext.jsx:412:    if (!isSupabaseConfigured || !supabase) {
+  frontend\src\context\AuthContext.jsx:413:      setAuthError(
+  frontend\src\context\AuthContext.jsx:414:        'Supabase authentication is not configured. Set 
+VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in frontend/.env.'
+  frontend\src\context\AuthContext.jsx:415:      );
+  frontend\src\context\AuthContext.jsx:416:      return;
+  frontend\src\context\AuthContext.jsx:417:    }
+  frontend\src\context\AuthContext.jsx:418:
+  frontend\src\context\AuthContext.jsx:419:    oauthInFlightRef.current = true;
+> frontend\src\context\AuthContext.jsx:420:    const redirectTo = getOAuthRedirectUrl();
+  frontend\src\context\AuthContext.jsx:421:    console.info(`[Auth] Initiating Google OAuth PKCE sign-in 
+(redirectTo=${redirectTo}).`);
+  frontend\src\context\AuthContext.jsx:422:
+  frontend\src\context\AuthContext.jsx:423:    try {
+> frontend\src\context\AuthContext.jsx:424:      const { error } = await supabase.auth.signInWithOAuth({
+  frontend\src\context\AuthContext.jsx:425:        provider: 'google',
+  frontend\src\context\AuthContext.jsx:426:        options: {
+  frontend\src\context\AuthContext.jsx:427:          redirectTo,
+  frontend\src\context\AuthContext.jsx:428:          queryParams: {
+  frontend\src\context\AuthContext.jsx:429:            prompt: 'select_account',
+  frontend\src\context\AuthContext.jsx:430:          },
+  frontend\src\context\AuthContext.jsx:431:        },
+  frontend\src\context\AuthContext.jsx:432:      });
+  frontend\src\context\AuthContext.jsx:433:
+  frontend\src\context\AuthContext.jsx:434:      if (error) {
+  frontend\src\context\AuthContext.jsx:435:        oauthInFlightRef.current = false;
+  frontend\src\context\AuthContext.jsx:436:        console.error('[Auth] Failed to initiate Google OAuth 
+sign-in.');
+  frontend\src\context\AuthContext.jsx:471:      // Ensure local session clears cleanly before starting fresh 
+Staff OAuth
+  frontend\src\context\AuthContext.jsx:472:    } finally {
+  frontend\src\context\AuthContext.jsx:473:      userRef.current = null;
+  frontend\src\context\AuthContext.jsx:474:      sessionRef.current = null;
+  frontend\src\context\AuthContext.jsx:475:      setSession(null);
+  frontend\src\context\AuthContext.jsx:476:      setUser(null);
+  frontend\src\context\AuthContext.jsx:477:    }
+  frontend\src\context\AuthContext.jsx:478:
+> frontend\src\context\AuthContext.jsx:479:    const redirectTo = getOAuthRedirectUrl();
+  frontend\src\context\AuthContext.jsx:480:    console.info(`[Auth] Initiating Staff Google OAuth PKCE 
+sign-in (redirectTo=${redirectTo}).`);
+  frontend\src\context\AuthContext.jsx:481:
+  frontend\src\context\AuthContext.jsx:482:    try {
+> frontend\src\context\AuthContext.jsx:483:      const { error } = await supabase.auth.signInWithOAuth({
+  frontend\src\context\AuthContext.jsx:484:        provider: 'google',
+  frontend\src\context\AuthContext.jsx:485:        options: {
+  frontend\src\context\AuthContext.jsx:486:          redirectTo,
+  frontend\src\context\AuthContext.jsx:487:          queryParams: {
+  frontend\src\context\AuthContext.jsx:488:            prompt: 'select_account',
+  frontend\src\context\AuthContext.jsx:489:          },
+  frontend\src\context\AuthContext.jsx:490:        },
+  frontend\src\context\AuthContext.jsx:491:      });
+  frontend\src\context\AuthContext.jsx:492:
+  frontend\src\context\AuthContext.jsx:493:      if (error) {
+  frontend\src\context\AuthContext.jsx:494:        oauthInFlightRef.current = false;
+  frontend\src\context\AuthContext.jsx:495:        clearStaffReauthScope();
+  frontend\src\lib\supabaseClient.js:27:  ]
+  frontend\src\lib\supabaseClient.js:28:);
+  frontend\src\lib\supabaseClient.js:29:
+  frontend\src\lib\supabaseClient.js:30:const RENDER_FRONTEND_HOST = 
+'sharayuankolekar-a11y-techsiege.onrender.com';
+  frontend\src\lib\supabaseClient.js:31:const RENDER_FRONTEND_ORIGIN = `https://${RENDER_FRONTEND_HOST}`;
+  frontend\src\lib\supabaseClient.js:32:const RENDER_BACKEND_URL = 
+'https://accessibility-bridge-backend.onrender.com';
+  frontend\src\lib\supabaseClient.js:33:let loggedMissingApiUrl = false;
+  frontend\src\lib\supabaseClient.js:34:
+> frontend\src\lib\supabaseClient.js:35:export function getOAuthRedirectUrl() {
+  frontend\src\lib\supabaseClient.js:36:  if (typeof window === 'undefined') {
+  frontend\src\lib\supabaseClient.js:37:    return `${RENDER_FRONTEND_ORIGIN}/login`;
+  frontend\src\lib\supabaseClient.js:38:  }
+  frontend\src\lib\supabaseClient.js:39:  if (window.location?.hostname === RENDER_FRONTEND_HOST) {
+  frontend\src\lib\supabaseClient.js:40:    return `${RENDER_FRONTEND_ORIGIN}/login`;
+  frontend\src\lib\supabaseClient.js:41:  }
+  frontend\src\lib\supabaseClient.js:42:  return `${window.location.origin}/login`;
+  frontend\src\lib\supabaseClient.js:43:}
+  frontend\src\lib\supabaseClient.js:44:
+  frontend\src\lib\supabaseClient.js:45:export function resolveApiBaseUrl() {
+  frontend\src\lib\supabaseClient.js:46:  const configured = (import.meta.env.VITE_API_BASE_URL || '')
+  frontend\src\lib\supabaseClient.js:47:    .trim()
+  frontend\src\lib\supabaseClient.js:69:export const isSupabaseConfigured = Boolean(supabaseUrl && 
+supabasePublishableKey);
+  frontend\src\lib\supabaseClient.js:70:
+  frontend\src\lib\supabaseClient.js:71:export const supabase = isSupabaseConfigured
+  frontend\src\lib\supabaseClient.js:72:  ? createClient(supabaseUrl, supabasePublishableKey, {
+  frontend\src\lib\supabaseClient.js:73:      auth: {
+  frontend\src\lib\supabaseClient.js:74:        storage: typeof window !== 'undefined' ? window.localStorage 
+: undefined,
+  frontend\src\lib\supabaseClient.js:75:        persistSession: true,
+  frontend\src\lib\supabaseClient.js:76:        autoRefreshToken: true,
+> frontend\src\lib\supabaseClient.js:77:        detectSessionInUrl: true,
+> frontend\src\lib\supabaseClient.js:78:        flowType: 'pkce',
+  frontend\src\lib\supabaseClient.js:79:      },
+  frontend\src\lib\supabaseClient.js:80:    })
+  frontend\src\lib\supabaseClient.js:81:  : null;
+
+

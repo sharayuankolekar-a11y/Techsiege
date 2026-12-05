@@ -1,6 +1,8 @@
 import { AlertCircle, HeartPulse, Loader2 } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+// Make sure this path points to your actual Supabase client file (e.g., '../lib/supabase' or '../supabaseClient')
+import { supabase } from '../lib/supabase'; 
 
 function GoogleGIcon() {
   return (
@@ -23,7 +25,6 @@ export function LoginPage() {
     isStaffReauthError,
     isAuthenticated,
     isSupabaseConfigured,
-    signInWithGoogle,
     clearAuthError,
   } = useAuth();
   const location = useLocation();
@@ -52,6 +53,20 @@ export function LoginPage() {
     clearAuthError();
     if (isStaffReauthParam) {
       navigate('/login', { replace: true });
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    clearAuthError();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/login`,
+      },
+    });
+
+    if (error) {
+      console.error('OAuth Error:', error.message);
     }
   };
 
@@ -138,7 +153,7 @@ export function LoginPage() {
             <button
               type="button"
               disabled={loading || !isSupabaseConfigured}
-              onClick={signInWithGoogle}
+              onClick={handleGoogleSignIn}
               className="inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-lg bg-[#142B4A] px-5 py-3 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1B365D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159A96] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (

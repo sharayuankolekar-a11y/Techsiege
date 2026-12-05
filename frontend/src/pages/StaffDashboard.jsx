@@ -32,6 +32,7 @@ export function StaffDashboard() {
   );
   const [responseDraft, setResponseDraft] = useState('');
   const [staffLanguage, setStaffLanguage] = useState('en');
+  const [patientLanguageOverride, setPatientLanguageOverride] = useState(null);
   const [staffSpokenDraft, setStaffSpokenDraft] = useState('');
   const [ttsMuted, setTtsMuted] = useState(false);
   const [sentConfirmation, setSentConfirmation] = useState('');
@@ -75,7 +76,14 @@ export function StaffDashboard() {
   });
 
   const patientTargetLanguage =
-    webRtc.remoteParticipant?.preferredLanguage || selectedRequest?.language || 'en';
+    patientLanguageOverride ||
+    webRtc.remoteParticipant?.preferredLanguage ||
+    selectedRequest?.language ||
+    'en';
+
+  useEffect(() => {
+    setPatientLanguageOverride(null);
+  }, [selectedRequest?.id, webRtc.remoteParticipant?.preferredLanguage]);
 
   const staffSpeechTranslator = useLiveSpeechTranslation({
     role: 'staff',
@@ -99,6 +107,31 @@ export function StaffDashboard() {
     enabled: ttsEnabled && !ttsMuted,
     language: getSpeechLocaleForLanguage(staffLanguage),
   });
+
+  const wasInCallRef = useRef(false);
+
+  const { stopListening: stopStaffSpeech, resetTranscript: resetStaffTranscript } =
+    staffSpeechRecognition;
+  const { resetLiveSpeech: resetStaffLiveSpeech } = staffSpeechTranslator;
+  const { stop: stopStaffAudio } = staffSpeechSynthesis;
+
+  // Clear temporary staff speech transcripts and audio when the call ends
+  useEffect(() => {
+    if (wasInCallRef.current && !webRtc.isJoined) {
+      stopStaffSpeech();
+      resetStaffTranscript();
+      resetStaffLiveSpeech();
+      stopStaffAudio();
+      setStaffSpokenDraft('');
+    }
+    wasInCallRef.current = Boolean(webRtc.isJoined);
+  }, [
+    resetStaffLiveSpeech,
+    resetStaffTranscript,
+    stopStaffAudio,
+    stopStaffSpeech,
+    webRtc.isJoined,
+  ]);
 
   const handleSendSpokenStaffReply = async () => {
     const textToSend = (
@@ -149,6 +182,9 @@ export function StaffDashboard() {
 
   const handleOpenRequest = (requestId) => {
     setSelectedRequestId(requestId);
+    setPatientLanguageOverride(null);
+    setStaffSpokenDraft('');
+    staffSpeechTranslator.resetLiveSpeech();
     setSentConfirmation('');
     setDeliveryError('');
     const target = requests.find((r) => r.id === requestId);
@@ -324,7 +360,10 @@ export function StaffDashboard() {
                 role="staff"
                 localParticipantName={user?.fullName || user?.email || 'Hospital Staff'}
                 webRtc={webRtc}
-                patientLanguage={selectedRequest?.language || 'en'}
+                patientLanguage={patientTargetLanguage}
+                onChangePatientLanguage={(nextLang) => {
+                  setPatientLanguageOverride(nextLang);
+                }}
                 staffLanguage={staffLanguage}
                 onChangeStaffLanguage={(nextLang) => {
                   staffSpeechRecognition.stopListening();

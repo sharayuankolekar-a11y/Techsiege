@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, Send, Volume2, X } from 'lucide-react';
 import { MessageInput } from '../components/MessageInput';
@@ -89,6 +89,54 @@ export function PatientDashboard() {
     enabled: ttsEnabled,
     language: speechLocale,
   });
+
+  const lastAutoSpokenStaffKeyRef = useRef('');
+  const wasInCallRef = useRef(false);
+
+  const { stopListening: stopPatientSpeech, resetTranscript: resetPatientTranscript } =
+    speechRecognition;
+  const { resetLiveSpeech: resetPatientLiveSpeech } = liveSpeechTranslator;
+  const { speak: speakPatientAudio, stop: stopPatientAudio } = speechSynthesis;
+
+  // Automatically speak translated Staff speech audio for the Patient using local browser voices
+  useEffect(() => {
+    const incoming = webRtc.peerStaffTranslation;
+    if (!incoming || !incoming.isFinal || !ttsEnabled || ttsMuted) return;
+
+    const targetLang = incoming.targetLanguage || language || 'en';
+    const textToSpeak =
+      incoming.translationStatus === 'success' && incoming.translatedText
+        ? incoming.translatedText
+        : incoming.sourceLanguage === targetLang
+          ? incoming.sourceText
+          : '';
+
+    if (!textToSpeak || !textToSpeak.trim()) return;
+
+    const speakKey = `${incoming.sequence}:${targetLang}:${textToSpeak.trim()}`;
+    if (lastAutoSpokenStaffKeyRef.current === speakKey) return;
+
+    lastAutoSpokenStaffKeyRef.current = speakKey;
+    speakPatientAudio(textToSpeak.trim(), getSpeechLocaleForLanguage(targetLang));
+  }, [language, speakPatientAudio, ttsEnabled, ttsMuted, webRtc.peerStaffTranslation]);
+
+  // Clear temporary speech transcripts and TTS buffers when the call ends
+  useEffect(() => {
+    if (wasInCallRef.current && !webRtc.isJoined) {
+      stopPatientSpeech();
+      resetPatientTranscript();
+      resetPatientLiveSpeech();
+      stopPatientAudio();
+      lastAutoSpokenStaffKeyRef.current = '';
+    }
+    wasInCallRef.current = Boolean(webRtc.isJoined);
+  }, [
+    resetPatientLiveSpeech,
+    resetPatientTranscript,
+    stopPatientAudio,
+    stopPatientSpeech,
+    webRtc.isJoined,
+  ]);
 
   const togglePictogram = (option) => {
     setSendFeedback('');

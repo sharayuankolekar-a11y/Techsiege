@@ -810,6 +810,10 @@ export function useWebRtcCall({
     setConnectionError('');
     setPermissionError('');
     permissionErrorRef.current = '';
+    setPeerPatientSpeech(null);
+    setPeerPatientTranslation(null);
+    setPeerStaffSpeech(null);
+    setPeerStaffTranslation(null);
 
     if (socketRef.current && socketRef.current.connected) {
       socketRef.current.emit('call:media-state', {
